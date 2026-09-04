@@ -308,7 +308,7 @@ body.dark .btn-group {
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.3s, transform 0.3s, visibility 0.3s, box-shadow 0.3s;
-  z-index: 2000;
+  z-index: 900;
   font-family: 'Outfit', sans-serif;
   letter-spacing: 0.3px;
 }
@@ -333,7 +333,7 @@ body.dark .btn-group {
   box-shadow: 0 4px 20px rgba(0,0,0,0.15);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  z-index: 2000;
+  z-index: 900;
   cursor: pointer;
   transition: all 0.25s ease;
   font-family: 'Outfit', sans-serif;
@@ -341,6 +341,7 @@ body.dark .btn-group {
 .edit-fab:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
 .edit-fab.active-state { background: var(--accent-gradient); color: white; box-shadow: 0 6px 24px rgba(99,102,241,0.5); border-color: transparent; }
 @media (max-width: 768px) { .edit-fab { bottom: 100px; left: 15px; padding: 0 14px; height: 42px; } }
+body.duo-active .scroll-top-btn { height: 34px; padding: 0 12px; font-size: 11px; right: 20px; bottom: 20px; }
 
 .main { max-width: 1320px; margin: auto; padding: 0 20px 240px 20px; }
 
@@ -582,10 +583,16 @@ body.edit-active .fav-badge { display: none !important; }
 .fav-badge { position: absolute; top: 5px; right: 5px; color: var(--accent-fav); font-size: 18px; filter: drop-shadow(0 0 3px rgba(0,0,0,0.8)); display: none; pointer-events: none; z-index: 5; }
 .card.is-favorite .fav-badge { display: block; }
 
-.card.is-uncertain { outline: 2px dashed #f59e0b; outline-offset: -2px; }
+.card.is-uncertain { outline: 2px solid rgba(245,158,11,0.85); outline-offset: 1px; }
 body.edit-active .uncertain-badge { display: none !important; }
-.uncertain-badge { position: absolute; top: 5px; left: 5px; color: #f59e0b; font-size: 16px; filter: drop-shadow(0 0 3px rgba(0,0,0,0.8)); display: none; pointer-events: none; z-index: 5; }
-.card.is-uncertain .uncertain-badge { display: block; }
+.uncertain-badge {
+  position: absolute; top: 5px; left: 5px; width: 22px; height: 22px;
+  background: rgba(0,0,0,0.55); border: 1.5px solid #f59e0b; border-radius: 50%;
+  display: none; align-items: center; justify-content: center;
+  pointer-events: none; z-index: 6;
+}
+.card.is-uncertain .uncertain-badge { display: flex; }
+.uncertain-badge svg { width: 13px; height: 13px; filter: drop-shadow(0 0 1px rgba(0,0,0,0.6)); }
 
 @keyframes glow {
   0% { box-shadow: 0 0 5px var(--accent-fav), inset 0 0 0px var(--accent-fav); border-color: rgba(236, 72, 153, 0.5); }
@@ -2294,6 +2301,11 @@ async function initAuth() {
 // rafraîchissement de page, la connexion temps réel est perdue mais la
 // session elle-même reste ouverte côté serveur), on la retrouve et on
 // réaffiche le panneau automatiquement, sans que rien n'ait besoin d'être refait.
+// Une session est considérée abandonnée si ni l'un ni l'autre n'a eu la
+// page ouverte depuis plus de ce délai (le heartbeat régulier repousse
+// cette limite tant que quelqu'un a le site ouvert — voir startDuoHeartbeat).
+const DUO_SESSION_TIMEOUT_MS = 3 * 60 * 60 * 1000; // 3 heures
+
 async function restoreDuoSessionIfAny() {
   if (!currentUser || !supabaseClient) return;
   try {
@@ -2306,9 +2318,19 @@ async function restoreDuoSessionIfAny() {
     if (!rows || rows.length === 0) return;
 
     const row = rows[0];
+
+    // Session trop vieille (personne n'a rouvert la page depuis longtemps) :
+    // on la considère abandonnée, on la supprime, et on ne la reprend pas.
+    const lastActivity = Math.max(row.last_heartbeat_at || 0, row.last_change_at || 0, new Date(row.created_at).getTime());
+    if (Date.now() - lastActivity > DUO_SESSION_TIMEOUT_MS) {
+      try { await supabaseClient.from('duo_sessions').delete().eq('code', row.code); } catch (e) {}
+      return;
+    }
+
     duoCode = row.code;
     duoMyTierlistId = (row.user_a === currentUser.id) ? row.tierlist_a : row.tierlist_b;
     listenDuoSession(row.code);
+    startDuoHeartbeat();
 
     if (row.user_b) {
       await handleDuoSessionRow(row);
@@ -2325,6 +2347,26 @@ async function restoreDuoSessionIfAny() {
   } catch (err) {
     console.warn("Erreur de reprise de session multi:", err);
   }
+}
+
+// Tant que la page reste ouverte sur une session multi, on "pointe" toutes
+// les minutes pour repousser son expiration. Ça s'arrête tout seul si la
+// page se ferme (plus de JS qui tourne) — c'est exactement le comportement
+// voulu : le multi n'expire QUE si personne n'a la page ouverte.
+let duoHeartbeatTimer = null;
+function startDuoHeartbeat() {
+  stopDuoHeartbeat();
+  sendDuoHeartbeat();
+  duoHeartbeatTimer = setInterval(sendDuoHeartbeat, 60 * 1000);
+}
+function stopDuoHeartbeat() {
+  if (duoHeartbeatTimer) { clearInterval(duoHeartbeatTimer); duoHeartbeatTimer = null; }
+}
+async function sendDuoHeartbeat() {
+  if (!duoCode || !supabaseClient) return;
+  try {
+    await supabaseClient.from('duo_sessions').update({ last_heartbeat_at: Date.now() }).eq('code', duoCode);
+  } catch (e) { /* silencieux : ce n'est qu'un signe de vie, pas critique */ }
 }
 
 // ==========================================
@@ -2553,6 +2595,7 @@ async function createDuoSession() {
   duoMyTierlistId = currentTierlistId;
   duoState = 'waiting';
   listenDuoSession(code);
+  startDuoHeartbeat();
   updateDuoWidgetUI();
 }
 
@@ -2576,6 +2619,7 @@ async function joinDuoSession(event) {
     duoState = 'waiting';
     closeAllModals();
     listenDuoSession(code);
+    startDuoHeartbeat();
     updateDuoWidgetUI();
     await handleDuoSessionRow(session);
   } catch (err) {
@@ -2822,6 +2866,7 @@ async function leaveDuoSession() {
 }
 
 function resetDuoState() {
+  stopDuoHeartbeat();
   duoChannel = null; duoCode = null; duoState = 'solo'; duoRemoteData = null;
   duoPartnerName = null; duoPartnerUserId = null; duoPartnerTierlistId = null; duoMyTierlistId = null;
   duoView = 'board';
@@ -2920,7 +2965,7 @@ function createRemoteCard(song) {
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
     <div class="fav-badge">❤</div>
-    <div class="uncertain-badge">↕</div>
+    <div class="uncertain-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
@@ -3801,6 +3846,7 @@ function renderSessions() {
         ${!isActive ? `<button class="session-action-btn btn-primary" onclick="activateSession('${sid}')">Activer</button>` : ''}
         <button class="session-action-btn" onclick="renameSession('${sid}')">✎ Renommer</button>
         <button class="session-action-btn" onclick="filterBySession('${sid}')">🎵 Voir les cartes</button>
+        <button class="session-action-btn" onclick="showSessionCards('${sid}')">↷ Déplacer des chansons</button>
         ${sessionIds.length > 1 ? `<button class="session-action-btn" onclick="showMergeUI('${sid}')">⊕ Fusionner</button>` : ''}
         ${!isActive ? `<button class="session-action-btn btn-danger" onclick="deleteSession('${sid}')">✕ Supprimer</button>` : ''}
       </div>
@@ -4523,7 +4569,7 @@ function createCard(song){
 
   card.innerHTML = `
     <div class="fav-badge">❤</div>
-    <div class="uncertain-badge">↕</div>
+    <div class="uncertain-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
