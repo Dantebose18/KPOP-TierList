@@ -531,7 +531,7 @@ iframe.twitch-iframe { flex: 1; width: 100%; border: none; border-bottom-left-ra
   padding: 15px 25px;
   color: white;
   font-weight: 800;
-  font-size: 20px;
+  font-size: 23px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -586,13 +586,15 @@ body.edit-active .fav-badge { display: none !important; }
 .card.is-uncertain { outline: 2px solid rgba(245,158,11,0.85); outline-offset: 1px; }
 body.edit-active .uncertain-badge { display: none !important; }
 .uncertain-badge {
-  position: absolute; top: 5px; left: 5px; width: 22px; height: 22px;
-  background: rgba(0,0,0,0.55); border: 1.5px solid #f59e0b; border-radius: 50%;
+  position: absolute; top: 5px; left: 5px; width: 20px; height: 20px;
   display: none; align-items: center; justify-content: center;
   pointer-events: none; z-index: 6;
 }
 .card.is-uncertain .uncertain-badge { display: flex; }
-.uncertain-badge svg { width: 13px; height: 13px; filter: drop-shadow(0 0 1px rgba(0,0,0,0.6)); }
+.uncertain-badge svg {
+  width: 18px; height: 18px;
+  filter: drop-shadow(0 1px 1px rgba(0,0,0,0.9)) drop-shadow(0 0 4px rgba(0,0,0,0.7));
+}
 
 @keyframes glow {
   0% { box-shadow: 0 0 5px var(--accent-fav), inset 0 0 0px var(--accent-fav); border-color: rgba(236, 72, 153, 0.5); }
@@ -665,9 +667,9 @@ body.compact-active .card:hover .card-overlay { top: auto; bottom: 0; background
 .card-tools { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 20; }
 .card-tools button { pointer-events: auto; }
 .btn-edit-pos { position: absolute; top: 6px; left: 6px; }
-.btn-fav-pos { position: absolute; top: 40px; left: 6px; }
+.btn-fav-pos { position: absolute; top: 40px; right: 6px; }
 .btn-del-pos { position: absolute; top: 6px; right: 6px; }
-.btn-uncertain-pos { position: absolute; top: 40px; right: 6px; }
+.btn-uncertain-pos { position: absolute; top: 40px; left: 6px; }
 
 .card-tools button {
   background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2);
@@ -936,6 +938,37 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 .profile-tierlists-btn:hover { background: rgba(99,102,241,0.14); transform: translateY(-1px); }
 .profile-divider { height: 1px; background: rgba(128,128,128,0.15); margin: 18px 0; }
 .cloud-status-note { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+
+/* Modal "Cartes de la session" : grille propre à 2 colonnes alignées */
+.session-cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .session-cards-grid { grid-template-columns: 1fr; } }
+.session-card-row {
+  display: flex; align-items: center; gap: 8px; background: rgba(128,128,128,0.06);
+  border-radius: 8px; padding: 7px 8px; border: 1px solid rgba(128,128,128,0.1); min-width: 0;
+}
+.session-card-info { display: flex; align-items: center; gap: 8px; cursor: pointer; flex: 1; min-width: 0; }
+.session-card-cover { width: 36px; height: 36px; border-radius: 6px; background-size: cover; background-position: center; flex-shrink: 0; background-color: var(--card-bg); }
+.session-card-artist { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.session-card-title { font-size: 11px; opacity: 0.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.session-move-wrap { position: relative; flex-shrink: 0; }
+.session-move-btn {
+  background: rgba(128,128,128,0.1); border: 1px solid rgba(128,128,128,0.2); border-radius: 8px;
+  color: var(--text-main); font-size: 13px; padding: 6px 9px; cursor: pointer; line-height: 1;
+}
+.session-move-btn:hover { background: rgba(99,102,241,0.15); border-color: var(--accent-primary); color: var(--accent-primary); }
+.session-move-dropdown {
+  position: absolute; top: calc(100% + 6px); right: 0; min-width: 160px; max-height: 220px; overflow-y: auto;
+  background: var(--card-bg); border: var(--card-border); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  padding: 6px; z-index: 50; display: none; flex-direction: column; gap: 2px;
+}
+.session-move-dropdown.open { display: flex; }
+.session-move-dropdown button {
+  background: transparent; border: none; color: var(--text-main); font-size: 12.5px; font-weight: 600; text-align: left;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap; box-shadow: none; transform: none;
+}
+.session-move-dropdown button:hover { background: rgba(99,102,241,0.15); color: var(--accent-primary); transform: none; box-shadow: none; }
 
 /* ============================================================
    MODE MULTI (session à deux, temps réel)
@@ -1381,6 +1414,18 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
       <div class="auth-success" id="emailChangeSuccess"></div>
     </form>
 
+    <div class="profile-divider"></div>
+
+    <form class="auth-form" onsubmit="changeMyPassword(event)">
+      <label>Nouveau mot de passe</label>
+      <input type="password" id="profileNewPassword" placeholder="6 caractères minimum" minlength="6" autocomplete="new-password">
+      <label>Confirmer le mot de passe</label>
+      <input type="password" id="profileNewPasswordConfirm" placeholder="••••••••" minlength="6" autocomplete="new-password">
+      <div class="auth-error" id="passwordChangeError"></div>
+      <div class="auth-success" id="passwordChangeSuccess"></div>
+      <button type="submit" class="btn-primary auth-submit-btn">Changer le mot de passe</button>
+    </form>
+
     <div class="profile-meta-line" id="profileMemberSince" style="margin-top:14px;"></div>
 
     <div class="profile-divider"></div>
@@ -1585,7 +1630,12 @@ document.addEventListener('click', (e) => {
 
 function toggleAuthMenu(event) {
   event.stopPropagation();
-  document.getElementById('authWidget').classList.toggle('open');
+  const widget = document.getElementById('authWidget');
+  const currentlyOpen = document.querySelector('.btn-group.open');
+  if (currentlyOpen && currentlyOpen !== widget) {
+    currentlyOpen.classList.remove('open');
+  }
+  widget.classList.toggle('open');
 }
 
 function switchAuthTab(tab) {
@@ -1941,6 +1991,38 @@ async function changeMyEmail(event) {
     errorBox.classList.add('visible');
   } finally {
     submitBtn.disabled = false;
+  }
+}
+
+async function changeMyPassword(event) {
+  event.preventDefault();
+  const errorBox = document.getElementById('passwordChangeError');
+  const successBox = document.getElementById('passwordChangeSuccess');
+  errorBox.classList.remove('visible'); successBox.classList.remove('visible');
+
+  const pwd = document.getElementById('profileNewPassword').value;
+  const pwdConfirm = document.getElementById('profileNewPasswordConfirm').value;
+  if (!pwd) return;
+  if (pwd !== pwdConfirm) {
+    errorBox.textContent = "Les mots de passe ne correspondent pas.";
+    errorBox.classList.add('visible');
+    return;
+  }
+
+  const submitBtn = event.target.querySelector('.auth-submit-btn');
+  submitBtn.disabled = true; submitBtn.textContent = "Changement...";
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pwd });
+    if (error) throw error;
+    successBox.textContent = "Mot de passe changé avec succès !";
+    successBox.classList.add('visible');
+    document.getElementById('profileNewPassword').value = '';
+    document.getElementById('profileNewPasswordConfirm').value = '';
+  } catch (err) {
+    errorBox.textContent = translateAuthError(err.message);
+    errorBox.classList.add('visible');
+  } finally {
+    submitBtn.disabled = false; submitBtn.textContent = "Changer le mot de passe";
   }
 }
 
@@ -2304,7 +2386,7 @@ async function initAuth() {
 // Une session est considérée abandonnée si ni l'un ni l'autre n'a eu la
 // page ouverte depuis plus de ce délai (le heartbeat régulier repousse
 // cette limite tant que quelqu'un a le site ouvert — voir startDuoHeartbeat).
-const DUO_SESSION_TIMEOUT_MS = 3 * 60 * 60 * 1000; // 3 heures
+const DUO_SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
 async function restoreDuoSessionIfAny() {
   if (!currentUser || !supabaseClient) return;
@@ -2965,7 +3047,7 @@ function createRemoteCard(song) {
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
     <div class="fav-badge">❤</div>
-    <div class="uncertain-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/></svg></div>
+    <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
@@ -3846,7 +3928,7 @@ function renderSessions() {
         ${!isActive ? `<button class="session-action-btn btn-primary" onclick="activateSession('${sid}')">Activer</button>` : ''}
         <button class="session-action-btn" onclick="renameSession('${sid}')">✎ Renommer</button>
         <button class="session-action-btn" onclick="filterBySession('${sid}')">🎵 Voir les cartes</button>
-        <button class="session-action-btn" onclick="showSessionCards('${sid}')">↷ Déplacer des chansons</button>
+        <button class="session-action-btn" onclick="showSessionCards('${sid}')">↷ Déplacer</button>
         ${sessionIds.length > 1 ? `<button class="session-action-btn" onclick="showMergeUI('${sid}')">⊕ Fusionner</button>` : ''}
         ${!isActive ? `<button class="session-action-btn btn-danger" onclick="deleteSession('${sid}')">✕ Supprimer</button>` : ''}
       </div>
@@ -4259,14 +4341,27 @@ function showAllArtists() {
 }
 
 // --- VOIR LES CARTES D'UNE SESSION (MODAL) ---
-function buildOtherSessionsOptions(excludeId) {
+function buildMoveDropdownItems(songId, excludeId) {
   const sessions = data.sessions || {};
   return Object.keys(sessions)
     .filter(id => id !== excludeId)
     .sort((a, b) => (sessions[a].order ?? 0) - (sessions[b].order ?? 0))
-    .map(id => `<option value="${id}">${(sessions[id].name || id).replace(/"/g, '&quot;')}</option>`)
+    .map(id => `<button onclick="moveSongToSession('${songId}', '${id}', '${excludeId}')">${(sessions[id].name || id).replace(/"/g, '&quot;')}</button>`)
     .join('');
 }
+
+function toggleMoveDropdown(id, event) {
+  if (event) event.stopPropagation();
+  document.querySelectorAll('.session-move-dropdown.open').forEach(el => { if (el.id !== id) el.classList.remove('open'); });
+  const el = document.getElementById(id);
+  if (el) el.classList.toggle('open');
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.session-move-wrap')) {
+    document.querySelectorAll('.session-move-dropdown.open').forEach(el => el.classList.remove('open'));
+  }
+});
 
 function moveSongToSession(songId, targetSessionId, currentSessionId) {
   if (!targetSessionId || targetSessionId === currentSessionId) return;
@@ -4310,20 +4405,23 @@ function showSessionCards(sessionId) {
     Object.entries(grouped).forEach(([tierName, group]) => {
       html += `<div style="margin-bottom:18px;">
         <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:${group.color}; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid ${group.color}44;">${tierName} <span style="opacity:0.6; font-weight:400;">(${group.songs.length})</span></div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px;">`;
+        <div class="session-cards-grid">`;
       group.songs.forEach(s => {
-        html += `<div style="display:flex;align-items:center;gap:8px;background:rgba(128,128,128,0.06);border-radius:8px;padding:7px 10px;border:1px solid rgba(128,128,128,0.1);">
-          <div style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0;" onclick="window.open('${s.youtubeUrl}','_blank')" title="Ouvrir sur YouTube">
-            <div style="width:36px;height:36px;border-radius:6px;background-image:url(${s.cover});background-size:cover;background-position:center;flex-shrink:0;background-color:var(--card-bg);"></div>
+        const dropdownId = `move-${s.id}`;
+        html += `<div class="session-card-row">
+          <div class="session-card-info" onclick="window.open('${s.youtubeUrl}','_blank')" title="Ouvrir sur YouTube">
+            <div class="session-card-cover" style="background-image:url(${s.cover});"></div>
             <div style="min-width:0;">
-              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.artist}</div>
-              <div style="font-size:11px;opacity:0.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.title}</div>
+              <div class="session-card-artist">${s.artist}</div>
+              <div class="session-card-title">${s.title}</div>
             </div>
           </div>
-          <select onclick="event.stopPropagation()" onchange="moveSongToSession('${s.id}', this.value, '${sessionId}'); this.value='';" title="Déplacer vers une autre session" style="flex-shrink:0; font-size:11px; padding:5px 6px; border-radius:6px; background:rgba(128,128,128,0.1); border:1px solid rgba(128,128,128,0.2); color:var(--text-main); cursor:pointer; max-width:92px;">
-            <option value="">↷ Déplacer</option>
-            ${buildOtherSessionsOptions(sessionId)}
-          </select>
+          <div class="session-move-wrap">
+            <button class="session-move-btn" onclick="toggleMoveDropdown('${dropdownId}', event)" title="Déplacer vers une autre session">↷</button>
+            <div class="session-move-dropdown" id="${dropdownId}">
+              ${buildMoveDropdownItems(s.id, sessionId)}
+            </div>
+          </div>
         </div>`;
       });
       html += `</div></div>`;
@@ -4569,7 +4667,7 @@ function createCard(song){
 
   card.innerHTML = `
     <div class="fav-badge">❤</div>
-    <div class="uncertain-badge"><svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 8 12 3 17 8"/><polyline points="7 16 12 21 17 16"/></svg></div>
+    <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
