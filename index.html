@@ -399,6 +399,16 @@ body.duo-active .twitch-sidebar {
   right: auto;
   height: calc(100vh - 320px);
 }
+
+/* Le tchat Twitch et le mode multi passent avant le sommaire quand l'écran
+   n'est pas assez large pour garder une tier list de taille confortable
+   avec les trois panneaux affichés en même temps. */
+@media (max-width: 2200px) {
+  body.twitch-visible .sommaire-sidebar,
+  body.duo-active .sommaire-sidebar {
+    display: none !important;
+  }
+}
 .twitch-header {
   border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
@@ -572,6 +582,11 @@ body.edit-active .fav-badge { display: none !important; }
 .fav-badge { position: absolute; top: 5px; right: 5px; color: var(--accent-fav); font-size: 18px; filter: drop-shadow(0 0 3px rgba(0,0,0,0.8)); display: none; pointer-events: none; z-index: 5; }
 .card.is-favorite .fav-badge { display: block; }
 
+.card.is-uncertain { outline: 2px dashed #f59e0b; outline-offset: -2px; }
+body.edit-active .uncertain-badge { display: none !important; }
+.uncertain-badge { position: absolute; top: 5px; left: 5px; color: #f59e0b; font-size: 16px; filter: drop-shadow(0 0 3px rgba(0,0,0,0.8)); display: none; pointer-events: none; z-index: 5; }
+.card.is-uncertain .uncertain-badge { display: block; }
+
 @keyframes glow {
   0% { box-shadow: 0 0 5px var(--accent-fav), inset 0 0 0px var(--accent-fav); border-color: rgba(236, 72, 153, 0.5); }
   100% { box-shadow: 0 0 25px var(--accent-fav), inset 0 0 15px rgba(236, 72, 153, 0.6); border-color: var(--accent-fav); }
@@ -645,6 +660,7 @@ body.compact-active .card:hover .card-overlay { top: auto; bottom: 0; background
 .btn-edit-pos { position: absolute; top: 6px; left: 6px; }
 .btn-fav-pos { position: absolute; top: 40px; left: 6px; }
 .btn-del-pos { position: absolute; top: 6px; right: 6px; }
+.btn-uncertain-pos { position: absolute; top: 40px; right: 6px; }
 
 .card-tools button {
   background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2);
@@ -655,6 +671,7 @@ body.compact-active .card:hover .card-overlay { top: auto; bottom: 0; background
 }
 .card-tools button:hover { background: var(--accent-secondary); transform: scale(1.1); color: white; }
 .card-tools button.active-fav { color: var(--accent-fav); background: rgba(0,0,0,0.8); border-color: var(--accent-fav); }
+.card-tools button.active-uncertain { color: #f59e0b; background: rgba(0,0,0,0.8); border-color: #f59e0b; }
 
 .placeholder {
   width: 140px; height: 140px; border-radius: var(--radius-md);
@@ -1266,6 +1283,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
       <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
       <div class="auth-error" id="loginError"></div>
       <button type="submit" class="btn-primary auth-submit-btn">Se connecter</button>
+      <div class="auth-switch-line"><a onclick="switchAuthTab('forgot')">Mot de passe oublié ?</a></div>
       <div class="auth-switch-line">Pas encore de compte ? <a onclick="switchAuthTab('signup')">S'inscrire</a></div>
     </form>
 
@@ -1284,9 +1302,35 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
       <div class="auth-switch-line">Déjà inscrit ? <a onclick="switchAuthTab('login')">Se connecter</a></div>
     </form>
 
+    <form id="forgotForm" class="auth-form" style="display:none;" onsubmit="handleForgotPassword(event)">
+      <p style="font-size:13px; color:var(--text-muted); margin:0 0 4px 0;">Entre ton adresse email, on t'envoie un lien pour choisir un nouveau mot de passe.</p>
+      <label>Adresse email</label>
+      <input type="email" id="forgotEmail" placeholder="toi@exemple.com" required autocomplete="email">
+      <div class="auth-error" id="forgotError"></div>
+      <div class="auth-success" id="forgotSuccess"></div>
+      <button type="submit" class="btn-primary auth-submit-btn">Envoyer le lien</button>
+      <div class="auth-switch-line"><a onclick="switchAuthTab('login')">← Retour à la connexion</a></div>
+    </form>
+
     <div style="margin-top: 15px; text-align: right;">
       <button onclick="closeAllModals()">Fermer</button>
     </div>
+  </div>
+</div>
+
+<div id="resetPasswordModal" class="modal-overlay">
+  <div class="modal-content" style="max-width: 400px;">
+    <h2>Nouveau mot de passe</h2>
+    <p style="font-size:13px; color:var(--text-muted); margin:0 0 4px 0;">Choisis un nouveau mot de passe pour ton compte.</p>
+    <form class="auth-form" onsubmit="handleSetNewPassword(event)">
+      <label>Nouveau mot de passe</label>
+      <input type="password" id="resetPassword" placeholder="6 caractères minimum" required minlength="6" autocomplete="new-password">
+      <label>Confirmer le mot de passe</label>
+      <input type="password" id="resetPasswordConfirm" placeholder="••••••••" required minlength="6" autocomplete="new-password">
+      <div class="auth-error" id="resetPasswordError"></div>
+      <div class="auth-success" id="resetPasswordSuccess"></div>
+      <button type="submit" class="btn-primary auth-submit-btn">Valider le nouveau mot de passe</button>
+    </form>
   </div>
 </div>
 
@@ -1542,12 +1586,25 @@ function switchAuthTab(tab) {
   const tabSignup = document.getElementById('authTabSignup');
   const loginForm = document.getElementById('loginForm');
   const signupForm = document.getElementById('signupForm');
-  if (tab === 'login') {
-    tabLogin.classList.add('active'); tabSignup.classList.remove('active');
-    loginForm.style.display = 'flex'; signupForm.style.display = 'none';
+  const forgotForm = document.getElementById('forgotForm');
+
+  loginForm.style.display = 'none';
+  signupForm.style.display = 'none';
+  forgotForm.style.display = 'none';
+  tabLogin.classList.remove('active');
+  tabSignup.classList.remove('active');
+
+  if (tab === 'signup') {
+    tabSignup.classList.add('active');
+    signupForm.style.display = 'flex';
+  } else if (tab === 'forgot') {
+    tabLogin.classList.add('active');
+    forgotForm.style.display = 'flex';
+    document.getElementById('forgotError').classList.remove('visible');
+    document.getElementById('forgotSuccess').classList.remove('visible');
   } else {
-    tabSignup.classList.add('active'); tabLogin.classList.remove('active');
-    signupForm.style.display = 'flex'; loginForm.style.display = 'none';
+    tabLogin.classList.add('active');
+    loginForm.style.display = 'flex';
   }
 }
 
@@ -1582,6 +1639,64 @@ async function handleLogin(event) {
     errorBox.classList.add('visible');
   } finally {
     submitBtn.disabled = false; submitBtn.textContent = "Se connecter";
+  }
+}
+
+async function handleForgotPassword(event) {
+  event.preventDefault();
+  const errorBox = document.getElementById('forgotError');
+  const successBox = document.getElementById('forgotSuccess');
+  errorBox.classList.remove('visible'); successBox.classList.remove('visible');
+  const email = document.getElementById('forgotEmail').value.trim();
+  const submitBtn = event.target.querySelector('.auth-submit-btn');
+  submitBtn.disabled = true; submitBtn.textContent = "Envoi...";
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+    if (error) throw error;
+    successBox.textContent = "Email envoyé ! Clique sur le lien qu'il contient pour choisir un nouveau mot de passe.";
+    successBox.classList.add('visible');
+    document.getElementById('forgotForm').reset();
+  } catch (err) {
+    errorBox.textContent = translateAuthError(err.message);
+    errorBox.classList.add('visible');
+  } finally {
+    submitBtn.disabled = false; submitBtn.textContent = "Envoyer le lien";
+  }
+}
+
+async function handleSetNewPassword(event) {
+  event.preventDefault();
+  const errorBox = document.getElementById('resetPasswordError');
+  const successBox = document.getElementById('resetPasswordSuccess');
+  errorBox.classList.remove('visible'); successBox.classList.remove('visible');
+
+  const pwd = document.getElementById('resetPassword').value;
+  const pwdConfirm = document.getElementById('resetPasswordConfirm').value;
+  if (pwd !== pwdConfirm) {
+    errorBox.textContent = "Les mots de passe ne correspondent pas.";
+    errorBox.classList.add('visible');
+    return;
+  }
+
+  const submitBtn = event.target.querySelector('.auth-submit-btn');
+  submitBtn.disabled = true; submitBtn.textContent = "Validation...";
+  try {
+    const { error } = await supabaseClient.auth.updateUser({ password: pwd });
+    if (error) throw error;
+    successBox.textContent = "Mot de passe mis à jour ! Redirection...";
+    successBox.classList.add('visible');
+    setTimeout(() => {
+      document.getElementById('resetPasswordModal').style.display = 'none';
+      document.getElementById('resetPassword').value = '';
+      document.getElementById('resetPasswordConfirm').value = '';
+    }, 1500);
+  } catch (err) {
+    errorBox.textContent = translateAuthError(err.message);
+    errorBox.classList.add('visible');
+  } finally {
+    submitBtn.disabled = false; submitBtn.textContent = "Valider le nouveau mot de passe";
   }
 }
 
@@ -2152,6 +2267,11 @@ async function initAuth() {
   updateAuthUI();
 
   supabaseClient.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'PASSWORD_RECOVERY') {
+      closeAllModals();
+      document.getElementById('resetPasswordModal').style.display = 'flex';
+    }
+
     const wasLoggedOut = !currentUser;
     currentUser = session ? session.user : null;
 
@@ -2794,11 +2914,13 @@ function createRemoteCard(song) {
   card.className = "card";
   card.dataset.remoteSongId = song.id;
   if (song.favorite) card.classList.add("is-favorite");
+  if (song.uncertain) card.classList.add("is-uncertain");
   card.style.backgroundImage = `url(${song.cover})`;
   card.title = `${song.artist} - ${song.title}`;
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
     <div class="fav-badge">❤</div>
+    <div class="uncertain-badge">↕</div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
@@ -3276,6 +3398,16 @@ function getCurrentSessionId() {
   return data.activeSessionId;
 }
 
+// Vrai si la session active n'est PAS la plus récemment créée — sert à
+// avertir avant d'ajouter une chanson au mauvais endroit par inadvertance.
+function isActiveSessionOutdated() {
+  const sessions = data.sessions || {};
+  const ids = Object.keys(sessions);
+  if (ids.length < 2 || !data.activeSessionId) return false;
+  const mostRecentId = ids.reduce((a, b) => (sessions[a].createdAt || 0) >= (sessions[b].createdAt || 0) ? a : b);
+  return data.activeSessionId !== mostRecentId;
+}
+
 function defaultData(){
   const today = new Date().toLocaleDateString('fr-FR');
   return {
@@ -3392,6 +3524,7 @@ function toggleTwitch() {
   twitchVisible = !twitchVisible;
   if(twitchVisible) chat.classList.remove("hidden");
   else chat.classList.add("hidden");
+  document.body.classList.toggle('twitch-visible', twitchVisible);
 }
 
 function changeTwitchChannel() {
@@ -3528,6 +3661,19 @@ function toggleFavorite(id) {
       card.classList.toggle("is-favorite", s.favorite);
       const favBtn = card.querySelector('.btn-fav-pos');
       if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? '❤' : '♡'; }
+    }
+  }
+}
+
+function toggleUncertain(id) {
+  const s = findSong(id);
+  if(s) {
+    s.uncertain = !s.uncertain; save();
+    const card = document.getElementById(`card-${id}`);
+    if(card) {
+      card.classList.toggle("is-uncertain", s.uncertain);
+      const btn = card.querySelector('.btn-uncertain-pos');
+      if(btn) btn.classList.toggle("active-uncertain", s.uncertain);
     }
   }
 }
@@ -4067,6 +4213,26 @@ function showAllArtists() {
 }
 
 // --- VOIR LES CARTES D'UNE SESSION (MODAL) ---
+function buildOtherSessionsOptions(excludeId) {
+  const sessions = data.sessions || {};
+  return Object.keys(sessions)
+    .filter(id => id !== excludeId)
+    .sort((a, b) => (sessions[a].order ?? 0) - (sessions[b].order ?? 0))
+    .map(id => `<option value="${id}">${(sessions[id].name || id).replace(/"/g, '&quot;')}</option>`)
+    .join('');
+}
+
+function moveSongToSession(songId, targetSessionId, currentSessionId) {
+  if (!targetSessionId || targetSessionId === currentSessionId) return;
+  const song = findSong(songId);
+  if (!song) return;
+  const targetName = (data.sessions[targetSessionId] && data.sessions[targetSessionId].name) || targetSessionId;
+  song.sessionId = targetSessionId;
+  save();
+  showToast(`Chanson déplacée vers "${targetName}".`, '↷');
+  showSessionCards(currentSessionId); // rafraîchit la vue : la chanson disparaît de cette liste
+}
+
 function showSessionCards(sessionId) {
   const modal = document.getElementById('sessionCardsModal');
   const title = document.getElementById('sessionCardsTitle');
@@ -4100,12 +4266,18 @@ function showSessionCards(sessionId) {
         <div style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:${group.color}; margin-bottom:10px; padding-bottom:6px; border-bottom:2px solid ${group.color}44;">${tierName} <span style="opacity:0.6; font-weight:400;">(${group.songs.length})</span></div>
         <div style="display:flex; flex-wrap:wrap; gap:10px;">`;
       group.songs.forEach(s => {
-        html += `<div style="display:flex;align-items:center;gap:8px;background:rgba(128,128,128,0.06);border-radius:8px;padding:7px 10px;border:1px solid rgba(128,128,128,0.1);cursor:pointer;" onclick="window.open('${s.youtubeUrl}','_blank')" title="Ouvrir sur YouTube">
-          <div style="width:36px;height:36px;border-radius:6px;background-image:url(${s.cover});background-size:cover;background-position:center;flex-shrink:0;background-color:var(--card-bg);"></div>
-          <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.artist}</div>
-            <div style="font-size:11px;opacity:0.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.title}</div>
+        html += `<div style="display:flex;align-items:center;gap:8px;background:rgba(128,128,128,0.06);border-radius:8px;padding:7px 10px;border:1px solid rgba(128,128,128,0.1);">
+          <div style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:0;" onclick="window.open('${s.youtubeUrl}','_blank')" title="Ouvrir sur YouTube">
+            <div style="width:36px;height:36px;border-radius:6px;background-image:url(${s.cover});background-size:cover;background-position:center;flex-shrink:0;background-color:var(--card-bg);"></div>
+            <div style="min-width:0;">
+              <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.artist}</div>
+              <div style="font-size:11px;opacity:0.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px;">${s.title}</div>
+            </div>
           </div>
+          <select onclick="event.stopPropagation()" onchange="moveSongToSession('${s.id}', this.value, '${sessionId}'); this.value='';" title="Déplacer vers une autre session" style="flex-shrink:0; font-size:11px; padding:5px 6px; border-radius:6px; background:rgba(128,128,128,0.1); border:1px solid rgba(128,128,128,0.2); color:var(--text-main); cursor:pointer; max-width:92px;">
+            <option value="">↷ Déplacer</option>
+            ${buildOtherSessionsOptions(sessionId)}
+          </select>
         </div>`;
       });
       html += `</div></div>`;
@@ -4275,6 +4447,7 @@ function createCard(song){
   card.className = "card";
   card.id = `card-${song.id}`;
   if(song.favorite) card.classList.add("is-favorite");
+  if(song.uncertain) card.classList.add("is-uncertain");
   if(selectedIds.has(song.id)) card.classList.add("selected");
   card.draggable = true;
   card.style.backgroundImage = `url(${song.cover})`;
@@ -4350,6 +4523,7 @@ function createCard(song){
 
   card.innerHTML = `
     <div class="fav-badge">❤</div>
+    <div class="uncertain-badge">↕</div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
       <span>${song.title}</span>
@@ -4358,6 +4532,7 @@ function createCard(song){
     <div class="card-tools">
       <button class="btn-edit-pos" onclick="event.stopPropagation(); editSong('${song.id}')" title="Éditer">✎</button>
       <button class="btn-fav-pos ${song.favorite ? 'active-fav' : ''}" onclick="event.stopPropagation(); toggleFavorite('${song.id}')" title="Favoris">${song.favorite ? '❤' : '♡'}</button>
+      <button class="btn-uncertain-pos ${song.uncertain ? 'active-uncertain' : ''}" onclick="event.stopPropagation(); toggleUncertain('${song.id}')" title="Placement incertain (pourrait bouger)">↕</button>
       <button class="btn-del-pos" onclick="event.stopPropagation(); removeSong('${song.id}'); document.getElementById('card-${song.id}').remove(); updateCounters(); save();" title="Supprimer" style="background:#ef4444; border:none;">✕</button>
     </div>
   `;
@@ -4644,7 +4819,8 @@ async function autoFillFromAppleLink() {
       const previewUrl = r.previewUrl || null;
       const hasPreview = !!previewUrl;
 
-      await finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview);
+      const createdSong = await finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview);
+      if (!createdSong) { if (statusEl) statusEl.textContent = ''; return; }
 
       if (statusEl) statusEl.textContent = `✅ Carte créée : ${mainArtist} — ${displayTitle}`;
       input.value = '';
@@ -4666,6 +4842,13 @@ document.getElementById('manualAppleLinkInput').addEventListener('blur', autoFil
 // Logique commune de finalisation d'une carte (recherche YouTube, sauvegarde,
 // affichage) — utilisée aussi bien par l'ajout manuel que par le lien Apple Music.
 async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview) {
+  if (isActiveSessionOutdated()) {
+    const activeSession = data.sessions[data.activeSessionId];
+    const activeName = (activeSession && activeSession.name) || data.activeSessionId;
+    const proceed = confirm(`Ta session active est "${activeName}", qui n'est pas la plus récente.\n\nCette chanson va être ajoutée dans cette session-là. Continuer ?`);
+    if (!proceed) return null;
+  }
+
   if (!cover) cover = `https://ui-avatars.com/api/?name=${encodeURIComponent(mainArtist)}&background=random&color=fff&size=300&font-size=0.33`;
 
   let youtubeUrl = "";
@@ -4746,11 +4929,12 @@ async function addSong(){
     console.warn("Erreur recherche API:", e);
   }
 
-  await finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview);
+  const createdSong = await finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview);
+  btn.innerText = originalText;
+  if (!createdSong) return;
 
   document.getElementById("artistInput").value = "";
   document.getElementById("titleInput").value = "";
-  btn.innerText = originalText;
 }
 
 function addTier(){
