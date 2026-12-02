@@ -4125,6 +4125,27 @@ function showMergeUI(sid) {
 }
 
 // --- STATS ---
+// Paramètres du classement des artistes (modifiables)
+const RANK_K = 0.06;      // pénalité max pour un artiste à 1 seule chanson (0.06 => 94 % de sa moyenne)
+const RANK_ALPHA = 1.2;   // vitesse à laquelle la pénalité disparaît quand N augmente
+// Barème de référence (haut -> bas), non linéaire : resserré en haut, neutre au milieu, punitif en bas.
+// Quel que soit le nombre de catégories, la note est interpolée sur cette courbe.
+const RANK_CURVE = [100, 95, 84, 71, 59, 49, 39, 26, 13, 0];
+
+// Note /100 d'une catégorie selon sa position (0 = tier du haut) et le nombre total de catégories
+function tierScore100(index, total) {
+  if (total <= 1) return 50;
+  const pos = (index / (total - 1)) * (RANK_CURVE.length - 1);
+  const lo = Math.floor(pos);
+  const hi = Math.min(lo + 1, RANK_CURVE.length - 1);
+  return RANK_CURVE[lo] + (RANK_CURVE[hi] - RANK_CURVE[lo]) * (pos - lo);
+}
+
+// Score final = moyenne x (1 - k * e^(-alpha * (N-1)))
+function artistScore(moyenne, n) {
+  return moyenne * (1 - RANK_K * Math.exp(-RANK_ALPHA * (n - 1)));
+}
+
 function calculateRankings() {
   let totalSongs = 0;
   let placedSongsCount = 0;
@@ -4134,12 +4155,13 @@ function calculateRankings() {
 
   data.tiers.forEach((tier, index) => {
     const scoreOutOf10 = ((maxScore - index) / maxScore) * 10;
+    const score100 = tierScore100(index, data.tiers.length);
     tier.songs.forEach(song => {
       totalSongs++; placedSongsCount++;
       const rawName = song.artist.trim();
       const lowerName = rawName.toLowerCase();
       if(!artistStats[lowerName]) artistStats[lowerName] = { sumScore: 0, count: 0, displayName: rawName.toUpperCase() };
-      artistStats[lowerName].sumScore += scoreOutOf10;
+      artistStats[lowerName].sumScore += score100;
       artistStats[lowerName].count++;
       if(song.sessionId) {
         if(!sessionStats[song.sessionId]) sessionStats[song.sessionId] = { sumScore: 0, count: 0 };
@@ -4152,24 +4174,10 @@ function calculateRankings() {
 
   let rankings = Object.keys(artistStats).map(key => {
     const n = artistStats[key].count;
-    const x_bar = artistStats[key].sumScore / n;
-    let exactScore = 0;
-    if (x_bar >= 5) {
-      const baseBayes = ((n * x_bar) + (1 * 5)) / (n + 1);
-      const base100 = baseBayes * 10;
-      const volumeFactor = (n - 1) / (n + 2);
-      const qualityFactor = Math.pow((x_bar - 5) / 5, 2);
-      const boost = volumeFactor * qualityFactor * 30;
-      exactScore = base100 + boost;
-    } else {
-      const base100 = x_bar * 10;
-      const volumeFactor = (n - 1) / (n + 2);
-      const flopFactor = Math.pow((5 - x_bar) / 5, 2);
-      const malus = volumeFactor * flopFactor * 15;
-      exactScore = base100 - malus;
-    }
-    const displayScore = Math.min(100, Math.max(0, exactScore));
-    return { name: artistStats[key].displayName, points: displayScore.toFixed(0), exactScore, avg: x_bar.toFixed(2), count: n };
+    const x_bar = artistStats[key].sumScore / n; // moyenne sur 100
+    const exactScore = artistScore(x_bar, n);
+    const points = Math.round(exactScore + 1e-9); // >= .5 arrondi au supérieur, sinon à l'inférieur
+    return { name: artistStats[key].displayName, points: String(points), exactScore, avg: x_bar.toFixed(1), count: n };
   });
 
   rankings.sort((a, b) => {
