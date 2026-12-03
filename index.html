@@ -471,7 +471,8 @@ iframe.twitch-iframe { flex: 1; width: 100%; border: none; border-bottom-left-ra
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (max-width: 1750px) { .twitch-sidebar, .sommaire-sidebar { display: none !important; } }
+@media (max-width: 1750px) { .twitch-sidebar { display: none !important; } }
+@media (max-width: 1672px) { .sommaire-sidebar { display: none !important; } }
 @media (max-width: 900px) {
   header { flex-direction: column; gap: 15px; padding: 15px; height: auto; }
   .header-left, .header-center, .header-right { width: 100%; justify-content: center; }
@@ -1089,6 +1090,127 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 #pageColumns { display: contents; }
 .duo-remote-panel { margin: 0 0 30px 0; }
 .duo-remote-panel.duo-sidebar-mode { margin: 0; z-index: 110; }
+/* Logo + liseré dégradé sous la barre de menu */
+.logo { display:flex; align-items:center; gap:10px; }
+.logo-mark { width:36px; height:36px; flex:none; }
+.logo span { background:var(--accent-gradient); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; color:transparent; }
+header::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:2px; background:var(--accent-gradient); pointer-events:none; }
+/* ==== Ajustements (logo, menus, icônes, champs) ==== */
+.ico { width:1em; height:1em; display:block; flex:none; }
+.btn-group { background:transparent !important; border:none !important; border-radius:10px; transform:none; }
+.header-right { gap:2px; }
+.btn-group-label { position:relative; height:38px; padding:0 12px 0 13px; border-radius:10px; font-weight:600; color:color-mix(in srgb, var(--text-main) 72%, var(--text-muted)); background:transparent; border:none; transition:background 0.2s, color 0.2s; }
+.btn-group-label .ico { width:15px; height:15px; margin-right:8px; }
+.btn-group-label::after { content:''; width:5px; height:5px; margin:-3px 0 0 10px; border-right:1.6px solid currentColor; border-bottom:1.6px solid currentColor; transform:rotate(45deg); opacity:0.65; transition:transform 0.2s ease, margin 0.2s ease; }
+.btn-group-label:hover { background:rgba(128,128,128,0.12); color:var(--text-main); }
+.btn-group.open .btn-group-label { background:rgba(128,128,128,0.12); color:var(--text-main); }
+.btn-group.open .btn-group-label::before { content:''; position:absolute; left:13px; right:12px; bottom:3px; height:2px; border-radius:2px; background:var(--accent-gradient); }
+.btn-group.open .btn-group-label::after { transform:rotate(-135deg); margin-top:3px; opacity:0.9; }
+.auth-icon-btn .ico { width:18px; height:18px; }
+#authIconContent { display:flex; align-items:center; justify-content:center; line-height:1; }
+@media (min-width: 901px) {
+  .group-content { top:calc(100% + 22px); }
+  .auth-dropdown { top:calc(100% + 22px); }
+}
+.input-section .btn-primary { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.input-section .btn-primary .ico { width:16px; height:16px; color:#fff; }
+.input-icon-btn { height:100%; }
+#searchBar { height:38px; width:220px; text-align:left; padding:0 34px 0 38px; border-radius:12px; background-color:rgba(128,128,128,0.08); border:1px solid rgba(128,128,128,0.28); background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238b8b98' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:13px center; transition:width 0.3s ease, border-color 0.2s, box-shadow 0.2s, background-color 0.2s; }
+#searchBar:focus { width:300px; background-color:rgba(128,128,128,0.04); border-color:var(--accent-primary); box-shadow:0 0 0 3px rgba(99,102,241,0.2); outline:none; }
+.card-tools button { padding:0; line-height:1; }
+.card-tools button .ico { width:14px; height:14px; }
+.btn-edit-pos { top:10px; left:10px; }
+.btn-del-pos { top:10px; right:10px; }
+.btn-uncertain-pos { top:46px; left:10px; }
+.btn-fav-pos { top:46px; right:10px; }
+.fav-badge { top:8px; right:8px; line-height:0; }
+.fav-badge .ico { width:18px; height:18px; }
+.card-play-btn { padding-left:0; }
+.card-play-btn .ico { width:16px; height:16px; }
+.tier-controls button { display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:30px; padding:0 8px; line-height:1; }
+.tier-controls button .ico { width:14px; height:14px; }
+/* ==== Responsive ==== */
+.btn-group { backdrop-filter:none; -webkit-backdrop-filter:none; }
+.header-left { flex:0 0 auto; }
+.header-center { min-width:0; }
+.header-right { flex:0 0 auto; flex-wrap:nowrap; }
+header { backdrop-filter:none; -webkit-backdrop-filter:none; }
+header { display:grid; grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr); align-items:center; padding:15px 24px; }
+.header-left { grid-column:1; grid-row:1; justify-self:start; }
+.header-center { grid-column:2; grid-row:1; width:300px; padding:0; display:flex; justify-content:center; }
+.search-container { width:auto; max-width:none; }
+.header-right { grid-column:3; grid-row:1; justify-self:end; margin-right:54px; }
+.header-accounts { grid-column:3; grid-row:1; justify-self:end; margin:0; }
+
+.logo { cursor:pointer; }
+/* Boutons flottants : masqués quand il n'y a plus la place de les afficher sur les côtés */
+@media (max-width: 1500px) {
+  .edit-fab, .scroll-top-btn, body.duo-active .scroll-top-btn { display:none !important; }
+}
+
+/* Sommaire : largeur adaptée à la place libre à gauche de la tier list */
+.sommaire-sidebar { width:min(250px, calc(50vw - 676px)); }
+
+/* Dès que le menu ne tient plus sur une ligne avec logo + recherche : il passe sous la recherche */
+@media (max-width: 1880px) {
+  header { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); grid-template-areas:"logo search acct" "menu menu menu"; column-gap:16px; row-gap:8px; padding:10px 20px; align-items:center; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .header-left { grid-area:logo; width:auto; }
+  .header-center { grid-area:search; width:auto; padding:0; justify-content:center; }
+  .search-container { width:clamp(200px, 38vw, 480px); max-width:none; }
+  #searchBar, #searchBar:focus { width:100% !important; }
+  .header-accounts { grid-area:acct; width:auto; margin-left:0; justify-content:flex-end; }
+  .header-right { grid-area:menu; justify-self:stretch; margin-right:0; width:auto; flex:none; justify-content:flex-start; flex-wrap:nowrap; overflow:visible; padding-bottom:0; }
+  .header-right > :first-child { margin-left:auto; }
+  .header-right > :last-child { margin-right:auto; }
+}
+@media (min-width: 901px) and (max-width: 1880px) {
+  .group-content { top:calc(100% + 17px); }
+  .auth-dropdown { top:calc(100% + 63px); }
+}
+/* Petits écrans : le menu défile horizontalement (jamais sur 2 lignes), le déroulant devient un volet en bas */
+@media (max-width: 900px) {
+  .header-right { overflow-x:auto; overflow-y:hidden; scrollbar-width:none; }
+  .header-right::-webkit-scrollbar { display:none; }
+  .group-content { position:fixed; top:calc(var(--header-height, 110px) + var(--banner-offset, 0px) + 8px); bottom:auto; left:12px; right:12px; width:auto; min-width:0; max-height:calc(100vh - var(--header-height, 110px) - 32px); overflow-y:auto; z-index:3000; }
+  .auth-dropdown { position:fixed; top:calc(var(--header-height, 110px) + var(--banner-offset, 0px) + 8px); right:12px; }
+}
+@media (max-width: 560px) {
+  header { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"logo acct" "search search" "menu menu"; padding:10px 14px; }
+  .search-container { width:100%; }
+  .logo { font-size:20px; }
+  .logo-mark { width:30px; height:30px; }
+  .search-container { max-width:none; }
+}
+
+/* Saisie sur petit écran : champs lisibles, bouton Ajouter proportionné, bouton lien à côté */
+@media (max-width: 768px) {
+  .input-section { flex-direction:row; flex-wrap:wrap; align-items:stretch; height:auto; gap:8px; padding:10px; margin:20px 10px; max-width:none; }
+  .input-section input[type="text"] { flex:1 1 calc(50% - 4px); min-width:130px; width:auto; height:46px; }
+  .input-section .btn-primary { flex:1 1 auto; height:46px; padding:0 20px; }
+  .input-section .input-icon-btn { flex:0 0 46px; width:46px; height:46px; }
+}
+@media (max-width: 480px) {
+  .input-section input[type="text"] { flex:1 1 100%; }
+}
+/* Barre de défilement : prend la couleur du tier affiché en haut */
+@property --scroll-color { syntax:'<color>'; inherits:true; initial-value:#6366f1; }
+:root { transition:--scroll-color 0.35s ease; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--scroll-color); }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color:var(--scroll-color) transparent; } }
+/* Profil : la fenêtre défile au lieu d'être coupée */
+#profileModal .modal-content { max-height:calc(100vh - 40px); overflow-y:auto; }
+#profileModal .modal-content > * { flex-shrink:0; }
+
+/* Mes tier lists : actions */
+.session-actions .session-action-btn { display:inline-flex; align-items:center; gap:5px; }
+.session-action-btn .ico { width:13px; height:13px; }
+.session-action-btn.tl-icon-btn { padding:4px 8px; }
+.session-action-btn:disabled { opacity:0.35; cursor:default; pointer-events:none; }
+.session-action-btn.tl-danger { color:#ef4444; border-color:rgba(239,68,68,0.35); background:transparent; }
+.session-action-btn.tl-danger:hover { background:#ef4444; color:#fff; }
+
+/* Petit format : pas de tchat Twitch */
+@media (max-width: 1750px) { #menu-twitch .group-btn[onclick="toggleTwitch()"] { display:none; } }
 </style>
 </head>
 <body class="dark">
@@ -1096,19 +1218,25 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 
 <header>
   <div class="header-left">
-    <div class="logo">K-TIER ✨</div>
+    <div class="logo" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Remonter tout en haut" role="link"><svg class="logo-mark" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs><linearGradient id="logoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="17.5" fill="none" stroke="url(#logoGrad)" stroke-width="2.5"/>
+        <rect x="9.5" y="19" width="6.5" height="10" rx="1.8" fill="url(#logoGrad)"/>
+        <rect x="16.75" y="11" width="6.5" height="18" rx="1.8" fill="url(#logoGrad)"/>
+        <rect x="24" y="22.5" width="6.5" height="6.5" rx="1.8" fill="url(#logoGrad)"/>
+      </svg><span>K-TIER</span></div>
   </div>
   
   <div class="header-center">
     <div class="search-container">
-      <input type="text" id="searchBar" placeholder="🔍 Filtrer artiste/titre..." oninput="filterCards()">
+      <input type="text" id="searchBar" placeholder="Filtrer artiste/titre..." oninput="filterCards()">
       <span id="clearSearchBtn" onclick="clearSearch()">✖</span>
     </div>
   </div>
 
   <div class="header-right desktop-only">
     <div class="btn-group" id="menu-donnees">
-      <button class="btn-group-label" onclick="toggleMenu('menu-donnees', event)">Données</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-donnees', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg><span>Données</span></button>
       <div class="group-content">
         <button onclick="exportJson()" title="Sauvegarder en JSON" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1126,7 +1254,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
     </div>
 
     <div class="btn-group" id="menu-affichage">
-      <button class="btn-group-label" onclick="toggleMenu('menu-affichage', event)">Affichage</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-affichage', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Affichage</span></button>
       <div class="group-content">
         <button onclick="toggleDark()" id="darkBtn" title="Thème Sombre/Clair" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
@@ -1144,7 +1272,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
     </div>
 
     <div class="btn-group" id="menu-twitch">
-      <button class="btn-group-label" onclick="toggleMenu('menu-twitch', event)">Twitch</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-twitch', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Twitch</span></button>
       <div class="group-content">
         <button onclick="toggleTwitch()" title="Afficher/Cacher le Tchat" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2H3v16h5v4l4-4h5l4-4V2z"/><line x1="9" y1="9" x2="9" y2="14"/><line x1="15" y1="9" x2="15" y2="14"/></svg>
@@ -1158,7 +1286,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
     </div>
 
     <div class="btn-group" id="menu-outils">
-      <button class="btn-group-label" onclick="toggleMenu('menu-outils', event)">Outils</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-outils', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg><span>Outils</span></button>
       <div class="group-content">
         <button onclick="toggleEdit()" id="editBtn" title="Mode Édition" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -1172,7 +1300,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
     </div>
 
     <div class="btn-group" id="menu-analyses">
-      <button class="btn-group-label" onclick="toggleMenu('menu-analyses', event)">Analyses</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-analyses', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg><span>Analyses</span></button>
       <div class="group-content">
         <button onclick="showFavorites()" title="Mes Favoris" class="group-btn btn-group-fav">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
@@ -1194,7 +1322,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
     </div>
 
     <div class="btn-group" id="menu-multi">
-      <button class="btn-group-label" onclick="toggleMenu('menu-multi', event)" id="duoLabelBtn">👥 Multi</button>
+      <button class="btn-group-label" onclick="toggleMenu('menu-multi', event)" id="duoLabelBtn"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Multi</span></button>
       <div class="group-content" id="duoDropdownContent"></div>
     </div>
   </div>
@@ -1202,7 +1330,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
   <div class="header-accounts">
     <div class="btn-group auth-widget" id="authWidget">
       <button class="auth-icon-btn" id="authIconBtn" onclick="toggleAuthMenu(event)" title="Mon compte">
-        <span id="authIconContent">👤</span>
+        <span id="authIconContent"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
       </button>
       <div class="auth-dropdown" id="authDropdown">
         <div id="authLoggedOut">
@@ -1265,6 +1393,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 <div id="allArtistsModal" class="modal-overlay" onclick="closeModal(event)">
   <div class="modal-content">
     <h2>Tous les Artistes</h2>
+    <div id="allArtistsControls" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
     <div class="modal-body-scroll" id="allArtistsBody"></div>
     <div style="margin-top: 15px; text-align: right;">
       <button onclick="closeAllModals()">Fermer</button>
@@ -1511,7 +1640,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
       <input type="text" id="artistInput" placeholder="Artiste (ex: NMIXX)">
       <div style="width:1px; background:var(--text-muted); opacity:0.2; margin: 5px 0;"></div>
       <input type="text" id="titleInput" placeholder="Titre (ex: Dash)">
-      <button class="btn-primary" onclick="addSong()">Ajouter 🎵</button>
+      <button class="btn-primary" onclick="addSong()"><span>Ajouter</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
       <button class="input-icon-btn" id="manualLinkToggleBtn" onclick="toggleManualLinkField()" title="La recherche automatique ne trouve pas la chanson ? Donne le lien Apple Music">🔗</button>
     </div>
     <div id="manualLinkRow" style="display:none; max-width:900px; margin:-10px auto 20px auto; padding: 0 20px;">
@@ -1565,11 +1694,63 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 </div>
 
 <audio id="previewAudio"></audio>
+<script>
+// Hauteur de la réserve -> variable CSS (place les boutons flottants au-dessus d'elle)
+(function () {
+  const pc = document.querySelector('.pool-container');
+  if (!pc) return;
+  const set = () => document.documentElement.style.setProperty('--pool-h', pc.offsetHeight + 'px');
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(pc);
+  window.addEventListener('resize', set);
+})();
+// Couleur de la barre de défilement = couleur du tier actif
+(function () {
+  const root = document.documentElement;
+  let raf = 0;
+  const update = () => {
+    raf = 0;
+    const cs0 = getComputedStyle(root);
+    const probe = (parseFloat(cs0.getPropertyValue('--header-height')) || 70) + (parseFloat(cs0.getPropertyValue('--banner-offset')) || 0) + 30;
+    let active = null;
+    document.querySelectorAll('#tiers .tier').forEach(t => { if (t.getBoundingClientRect().top <= probe) active = t; });
+    const head = active && active.querySelector('.tier-header');
+    if (!head) { root.style.removeProperty('--scroll-color'); return; }
+    const cs = getComputedStyle(head);
+    const m = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/) || (cs.backgroundColor || '').match(/rgba?\([^)]+\)/);
+    if (m) root.style.setProperty('--scroll-color', m[0]);
+  };
+  const req = () => { if (!raf) raf = requestAnimationFrame(update); };
+  window.addEventListener('scroll', req, { passive: true });
+  window.addEventListener('resize', req);
+  const t = document.getElementById('tiers');
+  if (t) new MutationObserver(req).observe(t, { childList: true });
+  req();
+})();
+</script>
 
 <script>
 // ==========================================
 // CONFIGURATION
 // ==========================================
+// --- ICÔNES (SVG : centrées et de la couleur du texte) ---
+const _svg = (inner, fill) => `<svg class="ico" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const _heart = '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>';
+const ICON = {
+  edit: _svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
+  heart: _svg(_heart),
+  heartFill: _svg(_heart, true),
+  updown: _svg('<polyline points="7 15 12 20 17 15"/><polyline points="7 9 12 4 17 9"/>'),
+  x: _svg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>'),
+  play: _svg('<polygon points="7.5 4 20.5 12 7.5 20"/>', true),
+  pause: _svg('<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>', true),
+  mute: _svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
+  user: _svg('<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'),
+  up: _svg('<polyline points="6 15 12 9 18 15"/>'),
+  down: _svg('<polyline points="6 9 12 15 18 9"/>'),
+  trash: _svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
+  users: _svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')
+};
 const YOUTUBE_API_KEY = "AIzaSyBzRO4J6W-M8uSt2k9vd1HJHECCwdKdiGM";
 
 // --- SUPABASE (remplace ces deux valeurs par celles de ton projet) ---
@@ -1857,7 +2038,7 @@ function updateAuthUI() {
     loggedOut.style.display = 'block';
     loggedIn.style.display = 'none';
     iconBtn.classList.remove('logged-in');
-    iconContent.textContent = '👤';
+    iconContent.innerHTML = ICON.user;
   }
 }
 
@@ -2215,13 +2396,13 @@ function renderTierlists() {
     <button class="btn-primary" style="width:100%; justify-content:center;" onclick="createNewTierlist()">Créer une tier list vierge</button>
   </div>`;
 
-  html += `<div class="stat-title" style="margin-top:4px;">Tes tier lists — glisse-dépose pour réordonner</div>`;
+  html += `<div class="stat-title" style="margin-top:4px;">Tes tier lists — glisse-dépose ou utilise les flèches pour réordonner</div>`;
 
   if (myTierlists.length === 0) {
     html += `<div style="opacity:0.5; font-size:13px; text-align:center; padding:20px;">Aucune tier list trouvée.</div>`;
   }
 
-  myTierlists.forEach(tl => {
+  myTierlists.forEach((tl, tlIndex) => {
     const isActive = tl.id === currentTierlistId;
     const dateStr = tl.updated_at ? new Date(tl.updated_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
     html += `<div class="history-session" draggable="true" data-tlid="${tl.id}"
@@ -2231,18 +2412,36 @@ function renderTierlists() {
         <span class="session-name">${isActive ? '▶ ' : ''}${tl.name}</span>
         <div style="display:flex; align-items:center; gap:6px;">
           ${isActive ? '<span style="font-size:11px; background:var(--accent-gradient); color:white; padding:2px 8px; border-radius:20px;">Ouverte</span>' : ''}
-          ${myTierlists.length > 1 ? `<button class="session-delete-icon" onclick="event.stopPropagation(); deleteTierlist('${tl.id}')" title="Supprimer la tier list">✕</button>` : ''}
         </div>
       </div>
       <div class="session-meta">Modifiée le ${dateStr}</div>
       <div class="session-actions">
         ${!isActive ? `<button class="session-action-btn btn-primary" onclick="switchTierlist('${tl.id}')">Ouvrir</button>` : ''}
-        <button class="session-action-btn" onclick="renameTierlist('${tl.id}')">✎ Renommer</button>
+        <button class="session-action-btn" onclick="renameTierlist('${tl.id}')">${ICON.edit}Renommer</button>
+        <span style="flex:1"></span>
+        <button class="session-action-btn tl-icon-btn" ${tlIndex === 0 ? 'disabled' : ''} onclick="moveTierlist('${tl.id}', -1)" title="Monter">${ICON.up}</button>
+        <button class="session-action-btn tl-icon-btn" ${tlIndex === myTierlists.length - 1 ? 'disabled' : ''} onclick="moveTierlist('${tl.id}', 1)" title="Descendre">${ICON.down}</button>
+        ${myTierlists.length > 1 ? `<button class="session-action-btn tl-danger" onclick="deleteTierlist('${tl.id}')" title="Supprimer la tier list">${ICON.trash}Supprimer</button>` : ''}
       </div>
     </div>`;
   });
 
   body.innerHTML = html;
+}
+
+async function moveTierlist(id, dir) {
+  const i = myTierlists.findIndex(t => t.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= myTierlists.length) return;
+  [myTierlists[i], myTierlists[j]] = [myTierlists[j], myTierlists[i]];
+  renderTierlists();
+  try {
+    await Promise.all(myTierlists.map((t, k) =>
+      supabaseClient.from('user_tierlists').update({ order_index: k }).eq('id', t.id)
+    ));
+  } catch (err) {
+    console.warn("Erreur de réordonnancement:", err);
+  }
 }
 
 let tlDraggedId = null;
@@ -3033,7 +3232,7 @@ function updateDuoWidgetUI() {
       <button class="group-btn btn-group-danger" onclick="leaveDuoSession()">✕ Annuler</button>
     `;
   } else {
-    labelBtn.innerHTML = '👥 Multi';
+    labelBtn.innerHTML = ICON.users + '<span>Multi</span>';
     content.innerHTML = `
       <button class="group-btn" onclick="openDuoModal()">✨ Créer une session</button>
       <button class="group-btn" onclick="openDuoModal(); switchDuoTab('join');">🔑 Rejoindre une session</button>
@@ -3051,7 +3250,7 @@ function createRemoteCard(song) {
   card.title = `${song.artist} - ${song.title}`;
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
-    <div class="fav-badge">❤</div>
+    <div class="fav-badge">${ICON.heartFill}</div>
     <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
@@ -3283,7 +3482,7 @@ function stopPreview(fromRemote) {
   audio.src = '';
   if (currentPlayingId) {
     const btn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
-    if (btn) { btn.innerHTML = '▶'; btn.classList.remove('playing'); }
+    if (btn) { btn.innerHTML = ICON.play; btn.classList.remove('playing'); }
     currentPlayingId = null;
   }
   document.getElementById('miniPlayer').classList.remove('visible');
@@ -3324,7 +3523,7 @@ async function togglePreview(songId, event) {
   
   if (currentPlayingId) {
     const prevBtn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
-    if (prevBtn) { prevBtn.innerHTML = '▶'; prevBtn.classList.remove('playing'); }
+    if (prevBtn) { prevBtn.innerHTML = ICON.play; prevBtn.classList.remove('playing'); }
   }
   audio.pause();
   isDuoRemotePlayback = false;
@@ -3333,7 +3532,7 @@ async function togglePreview(songId, event) {
   btn.innerHTML = '⏳';
 
   if (song.hasPreview === false) {
-     btn.innerHTML = '🔇';
+     btn.innerHTML = ICON.mute;
      btn.title = 'Aucun extrait disponible';
      btn.classList.add('muted-btn');
      return;
@@ -3357,14 +3556,14 @@ async function togglePreview(songId, event) {
       } else {
         song.hasPreview = false;
         save();
-        btn.innerHTML = '🔇';
+        btn.innerHTML = ICON.mute;
         btn.title = 'Aucun extrait disponible';
         btn.classList.add('muted-btn');
         return;
       }
     } catch(e) {
       console.warn("Erreur API Apple:", e);
-      btn.innerHTML = '▶';
+      btn.innerHTML = ICON.play;
       return; 
     }
   }
@@ -3374,7 +3573,7 @@ async function togglePreview(songId, event) {
     audio.volume = volumeSlider.value / 100;
     audio.play();
     currentPlayingId = songId;
-    btn.innerHTML = '⏸';
+    btn.innerHTML = ICON.pause;
     btn.classList.add('playing');
 
     document.getElementById('playerCover').style.backgroundImage = `url(${song.cover})`;
@@ -3737,12 +3936,12 @@ async function syncCovers() {
         const playBtn = cardEl.querySelector('.card-play-btn');
         if(playBtn) {
           if (song.hasPreview === false && !playBtn.classList.contains('playing')) {
-            playBtn.innerHTML = '🔇';
+            playBtn.innerHTML = ICON.mute;
             playBtn.classList.add('muted-btn');
             playBtn.title = 'Aucun extrait disponible';
           } else if (song.hasPreview === true && playBtn.classList.contains('muted-btn')) {
             playBtn.classList.remove('muted-btn');
-            playBtn.innerHTML = '▶';
+            playBtn.innerHTML = ICON.play;
             playBtn.title = '';
           }
         }
@@ -3781,7 +3980,7 @@ function toggleFavorite(id) {
     if(card) {
       card.classList.toggle("is-favorite", s.favorite);
       const favBtn = card.querySelector('.btn-fav-pos');
-      if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? '❤' : '♡'; }
+      if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? ICON.heartFill : ICON.heart; }
     }
   }
 }
@@ -4146,6 +4345,55 @@ function artistScore(moyenne, n) {
   return moyenne * (1 - RANK_K * Math.exp(-RANK_ALPHA * (n - 1)));
 }
 
+// Calcule le classement des artistes à partir d'une ou plusieurs tier lists.
+// Chaque chanson est notée avec le barème de SA tier list (donc adapté à son nombre de catégories).
+// Une même chanson (artiste + titre) présente dans plusieurs listes compte une seule fois (moyenne de ses notes).
+function computeArtistRankings(datasets) {
+  const artists = {};
+  let anon = 0;
+  datasets.forEach(ds => {
+    const T = ds.tiers.length;
+    ds.tiers.forEach((tier, index) => {
+      const s100 = tierScore100(index, T);
+      tier.songs.forEach(song => {
+        const rawName = (song.artist || '').trim();
+        if (!rawName) return;
+        const key = rawName.toLowerCase();
+        if (!artists[key]) artists[key] = { displayName: rawName.toUpperCase(), songs: {} };
+        const title = (song.title || '').trim().toLowerCase() || ('#anon' + (anon++));
+        if (!artists[key].songs[title]) artists[key].songs[title] = { sum: 0, n: 0 };
+        artists[key].songs[title].sum += s100;
+        artists[key].songs[title].n++;
+      });
+    });
+  });
+  const rankings = Object.keys(artists).map(key => {
+    const scores = Object.values(artists[key].songs).map(x => x.sum / x.n);
+    const n = scores.length;
+    const x_bar = scores.reduce((a, b) => a + b, 0) / n; // moyenne sur 100
+    const exactScore = artistScore(x_bar, n);
+    const points = Math.round(exactScore + 1e-9); // >= .5 arrondi au supérieur, sinon à l'inférieur
+    return { name: artists[key].displayName, points: String(points), exactScore, avg: x_bar.toFixed(1), count: n };
+  });
+  return sortAndRank(rankings);
+}
+
+function sortAndRank(rankings) {
+  rankings.sort((a, b) => {
+    if (parseInt(b.points) !== parseInt(a.points)) return parseInt(b.points) - parseInt(a.points);
+    if (b.count !== a.count) return b.count - a.count;
+    if (b.exactScore !== a.exactScore) return b.exactScore - a.exactScore;
+    return parseFloat(b.avg) - parseFloat(a.avg);
+  });
+  rankings.forEach((r, i) => { r.rank = i + 1; });
+  return rankings;
+}
+
+// Classement "réguliers" : on retire les artistes à une seule chanson, puis on re-numérote
+function regularOnly(rankings) {
+  return sortAndRank(rankings.filter(r => r.count >= 2).map(r => ({ ...r })));
+}
+
 function calculateRankings() {
   let totalSongs = 0;
   let placedSongsCount = 0;
@@ -4172,22 +4420,7 @@ function calculateRankings() {
   });
   data.pool.forEach(song => { totalSongs++; });
 
-  let rankings = Object.keys(artistStats).map(key => {
-    const n = artistStats[key].count;
-    const x_bar = artistStats[key].sumScore / n; // moyenne sur 100
-    const exactScore = artistScore(x_bar, n);
-    const points = Math.round(exactScore + 1e-9); // >= .5 arrondi au supérieur, sinon à l'inférieur
-    return { name: artistStats[key].displayName, points: String(points), exactScore, avg: x_bar.toFixed(1), count: n };
-  });
-
-  rankings.sort((a, b) => {
-    if (parseInt(b.points) !== parseInt(a.points)) return parseInt(b.points) - parseInt(a.points);
-    if (b.count !== a.count) return b.count - a.count;
-    if (b.exactScore !== a.exactScore) return b.exactScore - a.exactScore;
-    return parseFloat(b.avg) - parseFloat(a.avg);
-  });
-
-  rankings.forEach((r, i) => { r.rank = i + 1; });
+  const rankings = computeArtistRankings([data]);
 
   return { rankings, totalSongs, uniqueArtists: Object.keys(artistStats).length, sessionStats };
 }
@@ -4319,27 +4552,73 @@ function searchByArtist(artistName) {
   }
 }
 
-function showAllArtists() {
-  const modal = document.getElementById('allArtistsModal');
+let allArtistsView = { mode: 'general', scope: 'current' };
+let allListsCache = null; // données de toutes les tier lists du compte
+
+async function loadAllTierlistsData() {
+  if (!currentUser || !supabaseClient) return null;
+  const { data: rows, error } = await supabaseClient
+    .from('user_tierlists')
+    .select('id, tier_data')
+    .eq('user_id', currentUser.id);
+  if (error || !rows) return null;
+  // La liste ouverte est prise en local (modifs éventuellement pas encore synchronisées)
+  const sets = rows.filter(r => r.id !== currentTierlistId && r.tier_data && r.tier_data.tiers).map(r => r.tier_data);
+  sets.push(data);
+  return sets;
+}
+
+function setAllArtistsView(patch) {
+  allArtistsView = { ...allArtistsView, ...patch };
+  if (patch.scope === 'all') allListsCache = null; // recharge pour être à jour
+  renderAllArtists();
+}
+
+async function renderAllArtists() {
   const body = document.getElementById('allArtistsBody');
-  const { rankings } = calculateRankings();
-  if(rankings.length === 0) {
-    body.innerHTML = '<div style="opacity:0.5; text-align:center;">Aucune donnée disponible.</div>';
-  } else {
-    let html = '';
-    rankings.forEach((r, i) => {
-      let colorClass = i < 3 ? "top" : (i >= rankings.length - 3 && rankings.length > 3 ? "flop" : "");
-      html += `<div class="rank-item ${colorClass}" style="margin-bottom:5px;">
-        <span class="rank-pos" style="font-size:12px; width:30px; opacity:0.7;">#${r.rank}</span>
-        <span class="rank-name artist-clickable" onclick="searchByArtist('${r.name.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste" style="cursor:pointer;">${r.name} <span style="font-size:10px; opacity:0.5; font-weight:normal; margin-left:4px;">(Moy. pure: ${r.avg})</span></span>
-        <span class="rank-avg" style="background:var(--accent-gradient); color:white; min-width: 65px;">${r.points} / 100</span>
-        <span style="font-size:11px; opacity:0.6; width:50px; text-align:right;">${r.count} 🎵</span>
-      </div>`;
-    });
-    body.innerHTML = html;
+  const controls = document.getElementById('allArtistsControls');
+  const canAll = !!(currentUser && supabaseClient);
+  if (!canAll) allArtistsView.scope = 'current';
+  const pill = (active) => `padding:6px 12px; font-size:12px; border-radius:999px; ${active ? 'background:var(--accent-gradient); color:white;' : ''}`;
+  controls.innerHTML = `
+    <button style="${pill(allArtistsView.mode === 'general')}" onclick="setAllArtistsView({mode:'general'})">🏆 Général</button>
+    <button style="${pill(allArtistsView.mode === 'regular')}" onclick="setAllArtistsView({mode:'regular'})" title="Artistes avec au moins 2 chansons">🔁 Régularité</button>
+    <span style="flex:1"></span>
+    <button style="${pill(allArtistsView.scope === 'current')}" onclick="setAllArtistsView({scope:'current'})">📄 Cette tier list</button>
+    ${canAll ? `<button style="${pill(allArtistsView.scope === 'all')}" onclick="setAllArtistsView({scope:'all'})">🗂️ Toutes mes tier lists</button>` : ''}`;
+
+  let sets = [data];
+  if (allArtistsView.scope === 'all') {
+    if (!allListsCache) {
+      body.innerHTML = '<div style="opacity:0.5; text-align:center;">Chargement…</div>';
+      allListsCache = await loadAllTierlistsData();
+    }
+    sets = allListsCache || [data];
   }
-  modal.style.display = 'flex';
-  body.scrollTop = 0; // Remet le scroll en haut
+  let rankings = computeArtistRankings(sets);
+  if (allArtistsView.mode === 'regular') rankings = regularOnly(rankings);
+
+  if (rankings.length === 0) {
+    body.innerHTML = '<div style="opacity:0.5; text-align:center;">Aucune donnée disponible.</div>';
+    return;
+  }
+  let html = '';
+  rankings.forEach((r, i) => {
+    let colorClass = i < 3 ? "top" : (i >= rankings.length - 3 && rankings.length > 3 ? "flop" : "");
+    html += `<div class="rank-item ${colorClass}" style="margin-bottom:5px;">
+      <span class="rank-pos" style="font-size:12px; width:30px; opacity:0.7;">#${r.rank}</span>
+      <span class="rank-name artist-clickable" onclick="searchByArtist('${r.name.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste" style="cursor:pointer;">${r.name} <span style="font-size:10px; opacity:0.5; font-weight:normal; margin-left:4px;">(Moy. pure: ${r.avg})</span></span>
+      <span class="rank-avg" style="background:var(--accent-gradient); color:white; min-width: 65px;">${r.points} / 100</span>
+      <span style="font-size:11px; opacity:0.6; width:50px; text-align:right;">${r.count} 🎵</span>
+    </div>`;
+  });
+  body.innerHTML = html;
+  body.scrollTop = 0;
+}
+
+function showAllArtists() {
+  document.getElementById('allArtistsModal').style.display = 'flex';
+  renderAllArtists();
 }
 
 // --- VOIR LES CARTES D'UNE SESSION (MODAL) ---
@@ -4520,11 +4799,11 @@ function render(){
     colorWrapper.appendChild(colorInput);
 
     const renameBtn = document.createElement("button");
-    renameBtn.innerHTML = "✎";
+    renameBtn.innerHTML = ICON.edit;
     renameBtn.onclick = () => { const n = prompt("Nouveau nom :", t.name); if(n){ t.name=n; save(); render(); }};
 
     const delBtn = document.createElement("button");
-    delBtn.innerHTML = "✕";
+    delBtn.innerHTML = ICON.x;
     delBtn.onclick = () => { if(confirm("Supprimer ce Tier ?")){ data.pool.push(...t.songs); data.tiers=data.tiers.filter(x=>x.id!==t.id); save(); render(); }};
 
     controls.append(colorWrapper, renameBtn, delBtn);
@@ -4658,17 +4937,17 @@ function createCard(song){
   playBtn.className = "card-play-btn";
   
   if (song.hasPreview === false) {
-    playBtn.innerHTML = '🔇';
+    playBtn.innerHTML = ICON.mute;
     playBtn.classList.add('muted-btn');
     playBtn.title = 'Aucun extrait disponible';
   } else {
-    playBtn.innerHTML = currentPlayingId === song.id ? '⏸' : '▶';
+    playBtn.innerHTML = currentPlayingId === song.id ? ICON.pause : ICON.play;
     if (currentPlayingId === song.id) playBtn.classList.add('playing');
     playBtn.addEventListener('click', (e) => togglePreview(song.id, e));
   }
 
   card.innerHTML = `
-    <div class="fav-badge">❤</div>
+    <div class="fav-badge">${ICON.heartFill}</div>
     <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
       <strong>${song.artist}</strong>
@@ -4676,10 +4955,10 @@ function createCard(song){
       ${song.chatRating ? `<span style="color:#bfdbfe; font-size:11px; margin-top:2px;">Chat: ${song.chatRating}/10</span>` : ''}
     </div>
     <div class="card-tools">
-      <button class="btn-edit-pos" onclick="event.stopPropagation(); editSong('${song.id}')" title="Éditer">✎</button>
-      <button class="btn-fav-pos ${song.favorite ? 'active-fav' : ''}" onclick="event.stopPropagation(); toggleFavorite('${song.id}')" title="Favoris">${song.favorite ? '❤' : '♡'}</button>
-      <button class="btn-uncertain-pos ${song.uncertain ? 'active-uncertain' : ''}" onclick="event.stopPropagation(); toggleUncertain('${song.id}')" title="Placement incertain (pourrait bouger)">↕</button>
-      <button class="btn-del-pos" onclick="event.stopPropagation(); removeSong('${song.id}'); document.getElementById('card-${song.id}').remove(); updateCounters(); save();" title="Supprimer" style="background:#ef4444; border:none;">✕</button>
+      <button class="btn-edit-pos" onclick="event.stopPropagation(); editSong('${song.id}')" title="Éditer">${ICON.edit}</button>
+      <button class="btn-fav-pos ${song.favorite ? 'active-fav' : ''}" onclick="event.stopPropagation(); toggleFavorite('${song.id}')" title="Favoris">${song.favorite ? ICON.heartFill : ICON.heart}</button>
+      <button class="btn-uncertain-pos ${song.uncertain ? 'active-uncertain' : ''}" onclick="event.stopPropagation(); toggleUncertain('${song.id}')" title="Placement incertain (pourrait bouger)">${ICON.updown}</button>
+      <button class="btn-del-pos" onclick="event.stopPropagation(); removeSong('${song.id}'); document.getElementById('card-${song.id}').remove(); updateCounters(); save();" title="Supprimer" style="background:#ef4444; border:none;">${ICON.x}</button>
     </div>
   `;
 
