@@ -1748,7 +1748,13 @@ html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--
 // --- SÉCURITÉ : échappement et assainissement des données ---
 function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function escJs(v) { return esc(String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n]/g, ' ')); } // pour une chaîne JS dans un onclick="…"
-function safeUrl(u) { u = String(u ?? '').trim(); return /^https:\/\/[^\s"'()<>\\]+$/i.test(u) ? u : ''; }
+function safeUrl(u) {
+  try {
+    const url = new URL(String(u ?? '').trim());
+    if (url.protocol !== 'https:') return '';
+    return url.href.replace(/'/g, '%27').replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\\/g, '%5C');
+  } catch (e) { return ''; }
+}
 function safeId(v, fallback) { v = String(v ?? ''); return /^[\w\-]{1,80}$/.test(v) ? v : fallback; }
 function cleanText(v, max) { return String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max || 200); }
 function cleanColor(c, fallback) { return /^#[0-9a-f]{3,8}$/i.test(String(c)) ? String(c) : (fallback || '#8b5cf6'); }
@@ -3836,7 +3842,10 @@ function migrateData(loadedData) {
     song.artist = cleanText(song.artist, 120);
     song.title = cleanText(song.title, 160);
     song.cover = song.cover ? safeUrl(song.cover) : song.cover;
-    song.youtubeUrl = song.youtubeUrl ? safeUrl(song.youtubeUrl) : song.youtubeUrl;
+    song.youtubeUrl = song.youtubeUrl ? safeUrl(song.youtubeUrl) : '';
+    if (!song.youtubeUrl && song.artist && song.title) {
+      song.youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(song.artist + ' ' + song.title + ' official mv')}`;
+    }
     song.previewUrl = song.previewUrl ? (safeUrl(song.previewUrl) || null) : song.previewUrl;
     if (song.sessionId !== undefined) song.sessionId = fixSid(song.sessionId) || 'Legacy';
     if (song.favorite === undefined) song.favorite = false;
