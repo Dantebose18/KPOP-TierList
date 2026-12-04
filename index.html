@@ -1786,13 +1786,34 @@ const ICON = {
 };
 // Recherche YouTube : passe par la fonction Supabase "youtube-search" (la clé reste côté serveur).
 // Réservé aux utilisateurs connectés ; sinon on retombe sur un lien de recherche YouTube classique.
+let ytWarnedLoggedOut = false;
 async function findYoutubeVideoUrl(query) {
-  if (!supabaseClient || !currentUser) return null;
+  if (!supabaseClient || !currentUser) {
+    if (!ytWarnedLoggedOut) {
+      ytWarnedLoggedOut = true;
+      showToast("Connecte-toi pour obtenir le lien vidéo YouTube direct (sinon : lien de recherche).", 'ℹ️');
+    }
+    return null;
+  }
   try {
     const { data: res, error } = await supabaseClient.functions.invoke('youtube-search', { body: { q: query } });
-    if (error || !res || !res.videoId) return null;
+    if (error) {
+      let detail = '';
+      try { const b = error.context && await error.context.json(); detail = (b && b.error) || ''; } catch (e) {}
+      const status = error.context && error.context.status;
+      console.warn('[YouTube] erreur de la fonction :', error.name, status || '', error.message, detail);
+      showToast(`Recherche YouTube indisponible (${error.name}${status ? ' ' + status : ''}${detail ? ' : ' + detail : ''}).`, '⚠️');
+      return null;
+    }
+    if (!res || !res.videoId) {
+      console.warn('[YouTube] aucune vidéo dans la réponse :', res);
+      showToast("Aucune vidéo trouvée pour cette chanson (lien de recherche utilisé).", '⚠️');
+      return null;
+    }
     return `https://www.youtube.com/watch?v=${encodeURIComponent(res.videoId)}`;
   } catch (e) {
+    console.warn('[YouTube] appel impossible :', e);
+    showToast("Recherche YouTube impossible (réseau ou autorisation du navigateur).", '⚠️');
     return null;
   }
 }
