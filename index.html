@@ -2,13 +2,14 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KPOP Tier List</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
 <!-- tmi.js retiré : son CDN ne sert plus les fichiers correctement (projet abandonné).
      Le chat Twitch est désormais géré en WebSocket IRC natif, voir plus bas dans le script. -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
 
 <style>
 /* --- VARIABLES & THEME --- */
@@ -1411,6 +1412,17 @@ html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--
   </div>
 </div>
 
+<div id="sessionWarnModal" class="modal-overlay" onclick="if (event.target === this) resolveSessionWarn(false)">
+  <div class="modal-content" style="max-width: 460px;">
+    <h2>📅 Session non récente</h2>
+    <p id="sessionWarnText" style="margin:0; line-height:1.55; color:var(--text-muted); font-size:14px;"></p>
+    <div style="margin-top:20px; display:flex; gap:10px; justify-content:flex-end;">
+      <button onclick="resolveSessionWarn(false)">Annuler</button>
+      <button class="btn-primary" onclick="resolveSessionWarn(true)">Continuer</button>
+    </div>
+  </div>
+</div>
+
 <div id="sessionsModal" class="modal-overlay" onclick="closeModal(event)">
   <div class="modal-content" style="max-width: 600px;">
     <h2>📅 Sessions</h2>
@@ -1733,6 +1745,27 @@ html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--
 // ==========================================
 // CONFIGURATION
 // ==========================================
+// --- SÉCURITÉ : échappement et assainissement des données ---
+function esc(v) { return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function escJs(v) { return esc(String(v ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/[\r\n]/g, ' ')); } // pour une chaîne JS dans un onclick="…"
+function safeUrl(u) { u = String(u ?? '').trim(); return /^https:\/\/[^\s"'()<>\\]+$/i.test(u) ? u : ''; }
+function safeId(v, fallback) { v = String(v ?? ''); return /^[\w\-]{1,80}$/.test(v) ? v : fallback; }
+function cleanText(v, max) { return String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').slice(0, max || 200); }
+function cleanColor(c, fallback) { return /^#[0-9a-f]{3,8}$/i.test(String(c)) ? String(c) : (fallback || '#8b5cf6'); }
+// Carte reçue d'un partenaire (multi) : on ne garde que des champs connus, nettoyés
+function sanitizeIncomingSong(song) {
+  if (!song || typeof song !== 'object') return null;
+  const artist = cleanText(song.artist, 120).trim(), title = cleanText(song.title, 160).trim();
+  if (!artist || !title) return null;
+  return {
+    artist, title,
+    cover: safeUrl(song.cover),
+    youtubeUrl: safeUrl(song.youtubeUrl) || `https://www.youtube.com/results?search_query=${encodeURIComponent(artist + ' ' + title + ' official mv')}`,
+    previewUrl: safeUrl(song.previewUrl) || null,
+    hasPreview: typeof song.hasPreview === 'boolean' ? song.hasPreview : null
+  };
+}
+
 // --- ICÔNES (SVG : centrées et de la couleur du texte) ---
 const _svg = (inner, fill) => `<svg class="ico" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
 const _heart = '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>';
@@ -1751,7 +1784,18 @@ const ICON = {
   trash: _svg('<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>'),
   users: _svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')
 };
-const YOUTUBE_API_KEY = "AIzaSyBzRO4J6W-M8uSt2k9vd1HJHECCwdKdiGM";
+// Recherche YouTube : passe par la fonction Supabase "youtube-search" (la clé reste côté serveur).
+// Réservé aux utilisateurs connectés ; sinon on retombe sur un lien de recherche YouTube classique.
+async function findYoutubeVideoUrl(query) {
+  if (!supabaseClient || !currentUser) return null;
+  try {
+    const { data: res, error } = await supabaseClient.functions.invoke('youtube-search', { body: { q: query } });
+    if (error || !res || !res.videoId) return null;
+    return `https://www.youtube.com/watch?v=${encodeURIComponent(res.videoId)}`;
+  } catch (e) {
+    return null;
+  }
+}
 
 // --- SUPABASE (remplace ces deux valeurs par celles de ton projet) ---
 const SUPABASE_URL = "https://tjztuqmhfwfplqohpcsj.supabase.co";
@@ -2026,8 +2070,8 @@ function updateAuthUI() {
     const avatarColor = (currentProfile && currentProfile.avatar_color) || 'var(--accent-primary)';
 
     if (avatarUrl) {
-      iconContent.innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
-      document.getElementById('authAvatarBig').innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
+      iconContent.innerHTML = `<img src="${esc(avatarUrl)}" alt="avatar">`;
+      document.getElementById('authAvatarBig').innerHTML = `<img src="${esc(avatarUrl)}" alt="avatar">`;
     } else {
       const ini = initials(label);
       iconContent.textContent = ini;
@@ -2087,7 +2131,7 @@ function openProfileModal() {
   const avatarUrl = currentProfile && currentProfile.avatar_url;
   const removeBtn = document.getElementById('removeAvatarBtn');
   if (avatarUrl) {
-    avatarBox.innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
+    avatarBox.innerHTML = `<img src="${esc(avatarUrl)}" alt="avatar">`;
     avatarBox.style.background = 'transparent';
     if (removeBtn) removeBtn.style.display = 'inline-flex';
   } else {
@@ -2255,7 +2299,10 @@ async function handleAvatarUpload(input) {
   const statusEl = document.getElementById('avatarUploadStatus');
   statusEl.textContent = "Envoi en cours...";
   try {
-    const ext = file.name.split('.').pop();
+    const allowedTypes = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+    const ext = allowedTypes[file.type];
+    if (!ext) { statusEl.textContent = "Format non pris en charge (JPG, PNG, WebP ou GIF)."; return; }
+    if (file.size > 2 * 1024 * 1024) { statusEl.textContent = "Image trop lourde (2 Mo maximum)."; return; }
     const path = `${currentUser.id}/avatar.${ext}`;
     const { error: uploadError } = await supabaseClient.storage
       .from('avatars')
@@ -2275,7 +2322,7 @@ async function handleAvatarUpload(input) {
 
     currentProfile = updated || { ...currentProfile, avatar_url: avatarUrl };
     updateAuthUI();
-    document.getElementById('profileAvatarBig').innerHTML = `<img src="${avatarUrl}" alt="avatar">`;
+    document.getElementById('profileAvatarBig').innerHTML = `<img src="${esc(avatarUrl)}" alt="avatar">`;
     document.getElementById('removeAvatarBtn').style.display = 'inline-flex';
     statusEl.textContent = "Photo mise à jour !";
   } catch (err) {
@@ -2382,7 +2429,7 @@ async function refreshTierlistsList() {
     if (error) throw error;
     myTierlists = rows || [];
   } catch (err) {
-    body.innerHTML = `<div class="auth-error visible">Erreur de chargement : ${err.message}</div>`;
+    body.innerHTML = `<div class="auth-error visible">Erreur de chargement : ${esc(err.message)}</div>`;
     return;
   }
   renderTierlists();
@@ -2409,7 +2456,7 @@ function renderTierlists() {
         ondragstart="tlDragStart(event)" ondragover="tlDragOver(event)" ondrop="tlDrop(event)" ondragend="tlDragEnd(event)"
         style="cursor:grab; ${isActive ? 'border-color: var(--accent-primary); background: rgba(99,102,241,0.08);' : ''}">
       <div class="session-head">
-        <span class="session-name">${isActive ? '▶ ' : ''}${tl.name}</span>
+        <span class="session-name">${isActive ? '▶ ' : ''}${esc(tl.name)}</span>
         <div style="display:flex; align-items:center; gap:6px;">
           ${isActive ? '<span style="font-size:11px; background:var(--accent-gradient); color:white; padding:2px 8px; border-radius:20px;">Ouverte</span>' : ''}
         </div>
@@ -2679,7 +2726,7 @@ let toastTimer = null;
 function showToast(message, icon) {
   const el = document.getElementById('toastBanner');
   if (!el) return;
-  el.innerHTML = `${icon || 'ℹ️'} ${message}`;
+  el.textContent = `${icon || 'ℹ️'} ${message}`;
   el.classList.add('visible');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('visible'), 4000);
@@ -2964,7 +3011,8 @@ function toggleDuoAudioSync() {
 }
 
 // Recopie chez soi une chanson que le partenaire vient d'ajouter de son côté.
-function addIncomingDuoSong(song) {
+function addIncomingDuoSong(rawSong) {
+  const song = sanitizeIncomingSong(rawSong);
   if (!song) return;
   const already = [...data.pool, ...data.tiers.flatMap(t => t.songs)].some(
     s => s.artist.toLowerCase() === (song.artist || '').toLowerCase()
@@ -3013,7 +3061,7 @@ async function handleDuoSessionRow(row) {
       duoPartnerName = (prof && prof.username) || 'Ami';
       const avatarEl = document.getElementById('duoPartnerAvatar');
       if (prof && prof.avatar_url) {
-        avatarEl.innerHTML = `<img src="${prof.avatar_url}" alt="">`;
+        avatarEl.innerHTML = `<img src="${esc(prof.avatar_url)}" alt="">`;
       } else {
         avatarEl.textContent = initials(duoPartnerName);
         avatarEl.style.background = (prof && prof.avatar_color) || 'var(--accent-primary)';
@@ -3246,15 +3294,15 @@ function createRemoteCard(song) {
   card.dataset.remoteSongId = song.id;
   if (song.favorite) card.classList.add("is-favorite");
   if (song.uncertain) card.classList.add("is-uncertain");
-  card.style.backgroundImage = `url(${song.cover})`;
+  card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
   card.title = `${song.artist} - ${song.title}`;
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
     <div class="fav-badge">${ICON.heartFill}</div>
     <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
-      <strong>${song.artist}</strong>
-      <span>${song.title}</span>
+      <strong>${esc(song.artist)}</strong>
+      <span>${esc(song.title)}</span>
       ${song.chatRating ? `<span style="color:#bfdbfe; font-size:11px; margin-top:2px;">Chat: ${song.chatRating}/10</span>` : ''}
     </div>
   `;
@@ -3275,7 +3323,7 @@ function renderRemoteBoard() {
     const header = document.createElement('div');
     header.className = 'tier-header';
     header.style.background = `linear-gradient(90deg, ${t.color}, ${adjustColor(t.color, -40)})`;
-    header.innerHTML = `<span>${t.name}</span><span style="font-size:13px; opacity:0.85; font-weight:700;">(${t.songs.length})</span>`;
+    header.innerHTML = `<span>${esc(t.name)}</span><span style="font-size:13px; opacity:0.85; font-weight:700;">(${t.songs.length})</span>`;
     tier.appendChild(header);
     const cards = document.createElement('div');
     cards.className = 'cards';
@@ -3388,7 +3436,7 @@ function renderDuoStats() {
     html += `<div class="stat-title" style="margin-top:14px;">🤝 Vous êtes d'accord sur</div>`;
     s.bestAgreements.forEach(c => {
       html += `<div class="rank-item top" style="padding:6px 8px;">
-        <span class="rank-name" style="font-size:12px;">${c.artist} — ${c.title}</span>
+        <span class="rank-name" style="font-size:12px;">${esc(c.artist)} — ${esc(c.title)}</span>
         <span class="rank-avg" style="font-size:11px;">${Math.round(c.ratio * 100)}%</span>
       </div>`;
     });
@@ -3398,7 +3446,7 @@ function renderDuoStats() {
     html += `<div class="stat-title" style="margin-top:14px;">⚔️ Plus gros désaccords</div>`;
     s.disagreements.forEach(c => {
       html += `<div class="rank-item flop" style="padding:6px 8px;">
-        <span class="rank-name" style="font-size:12px;">${c.artist} — ${c.title}</span>
+        <span class="rank-name" style="font-size:12px;">${esc(c.artist)} — ${esc(c.title)}</span>
         <span class="rank-avg" style="font-size:11px;">Toi ${c.myScore.toFixed(1)} / Lui ${c.theirScore.toFixed(1)}</span>
       </div>`;
     });
@@ -3447,7 +3495,7 @@ function renderDuoDistributionChart() {
           <span class="duo-pyramid-count">${r.mine}</span>
           <div class="duo-pyramid-bar mine" style="width:${myPct}%;"></div>
         </div>
-        <div class="duo-pyramid-center" style="border-color:${r.color};">${r.name}</div>
+        <div class="duo-pyramid-center" style="border-color:${esc(r.color)};">${esc(r.name)}</div>
         <div class="duo-pyramid-side right">
           <div class="duo-pyramid-bar theirs" style="width:${theirPct}%;"></div>
           <span class="duo-pyramid-count">${r.theirs}</span>
@@ -3495,15 +3543,15 @@ function stopPreview(fromRemote) {
 
 // Joue l'extrait que le partenaire vient de lancer de son côté, pour l'écouter en même temps.
 function playDuoRemoteAudio(payload) {
-  if (!payload || !payload.previewUrl) return;
+  if (!payload || !safeUrl(payload.previewUrl)) return;
   audio.pause();
-  audio.src = payload.previewUrl;
+  audio.src = safeUrl(payload.previewUrl);
   audio.volume = volumeSlider.value / 100;
   audio.play();
   isDuoRemotePlayback = true;
   currentPlayingId = null; // ce n'est pas une de mes cartes
 
-  document.getElementById('playerCover').style.backgroundImage = `url(${payload.cover || ''})`;
+  document.getElementById('playerCover').style.backgroundImage = `url(${safeUrl(payload.cover)})`;
   document.getElementById('playerArtist').textContent = payload.artist || '';
   document.getElementById('playerTitle').textContent = `${payload.title || ''} 🎧 avec ${duoPartnerName || 'ton ami'}`;
   document.getElementById('miniPlayer').classList.add('visible');
@@ -3576,7 +3624,7 @@ async function togglePreview(songId, event) {
     btn.innerHTML = ICON.pause;
     btn.classList.add('playing');
 
-    document.getElementById('playerCover').style.backgroundImage = `url(${song.cover})`;
+    document.getElementById('playerCover').style.backgroundImage = `url(${safeUrl(song.cover)})`;
     document.getElementById('playerArtist').textContent = song.artist;
     document.getElementById('playerTitle').textContent = song.title;
     document.getElementById('miniPlayer').classList.add('visible');
@@ -3756,13 +3804,36 @@ function defaultData(){
 
 function migrateData(loadedData) {
   const allSongs = [...loadedData.pool, ...loadedData.tiers.flatMap(t => t.songs)];
+  const fixSid = v => String(v ?? '').replace(/['"\\<>&`$\r\n]/g, '').slice(0, 60);
+  loadedData.tiers.forEach((t, i) => {
+    t.id = safeId(t.id, 'T' + i);
+    t.name = cleanText(t.name, 80);
+    t.color = cleanColor(t.color);
+  });
   allSongs.forEach(song => {
+    song.id = safeId(song.id, generateUniqueId());
+    song.artist = cleanText(song.artist, 120);
+    song.title = cleanText(song.title, 160);
+    song.cover = song.cover ? safeUrl(song.cover) : song.cover;
+    song.youtubeUrl = song.youtubeUrl ? safeUrl(song.youtubeUrl) : song.youtubeUrl;
+    song.previewUrl = song.previewUrl ? (safeUrl(song.previewUrl) || null) : song.previewUrl;
+    if (song.sessionId !== undefined) song.sessionId = fixSid(song.sessionId) || 'Legacy';
     if (song.favorite === undefined) song.favorite = false;
     if (song.sessionId === undefined) song.sessionId = 'Legacy';
     if (song.chatRating === undefined) song.chatRating = null;
     if (song.previewUrl === undefined) song.previewUrl = null;
     if (song.hasPreview === undefined) song.hasPreview = null;
   });
+  if (loadedData.sessions && typeof loadedData.sessions === 'object') {
+    const cleaned = {};
+    Object.keys(loadedData.sessions).forEach(k => {
+      const nk = fixSid(k) || 'Legacy';
+      const sess = loadedData.sessions[k] || {};
+      cleaned[nk] = { ...sess, id: nk, name: cleanText(sess.name ?? nk, 80) };
+    });
+    loadedData.sessions = cleaned;
+  }
+  if (loadedData.activeSessionId) loadedData.activeSessionId = fixSid(loadedData.activeSessionId);
   if (!loadedData.sessions) {
     loadedData.sessions = {};
     allSongs.forEach(s => {
@@ -3843,7 +3914,6 @@ function importJson(input) {
       data = migrateData(json);
       save(); render();
       alert("Sauvegarde chargée !");
-      syncCovers();
     } catch(err) { alert("Erreur fichier."); }
   };
   reader.readAsText(file);
@@ -3919,20 +3989,14 @@ async function syncCovers() {
         if (song.hasPreview === null) song.hasPreview = false;
       }
 
-      if (YOUTUBE_API_KEY && (!song.youtubeUrl || song.youtubeUrl.includes('youtube.com/results'))) {
-        try {
-          const query = `${song.artist} ${song.title} Official MV`;
-          const ytRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&maxResults=1&key=${YOUTUBE_API_KEY}`);
-          const ytJson = await ytRes.json();
-          if (ytJson.items && ytJson.items.length > 0) {
-            song.youtubeUrl = `https://www.youtube.com/watch?v=${ytJson.items[0].id.videoId}`;
-          }
-        } catch(ytErr) { console.log("Erreur YouTube sync:", song.title, ytErr); }
+      if (!song.youtubeUrl || song.youtubeUrl.includes('youtube.com/results')) {
+        const found = await findYoutubeVideoUrl(`${song.artist} ${song.title} Official MV`);
+        if (found) song.youtubeUrl = found;
       }
 
       const cardEl = document.getElementById(`card-${song.id}`);
       if(cardEl) {
-        cardEl.style.backgroundImage = `url(${song.cover})`;
+        cardEl.style.backgroundImage = `url(${safeUrl(song.cover)})`;
         const playBtn = cardEl.querySelector('.card-play-btn');
         if(playBtn) {
           if (song.hasPreview === false && !playBtn.classList.contains('playing')) {
@@ -4008,9 +4072,9 @@ function showFavorites() {
   } else {
     let html = '';
     favorites.forEach(s => {
-      html += `<div class="fav-list-item" onclick="window.open('${s.youtubeUrl}', '_blank')" style="cursor:pointer">
-        <div class="fav-thumb" style="background-image:url(${s.cover})"></div>
-        <div class="fav-info"><strong>${s.artist}</strong><span>${s.title}</span></div>
+      html += `<div class="fav-list-item" onclick="window.open('${escJs(safeUrl(s.youtubeUrl))}', '_blank')" style="cursor:pointer">
+        <div class="fav-thumb" style="background-image:url(${safeUrl(s.cover)})"></div>
+        <div class="fav-info"><strong>${esc(s.artist)}</strong><span>${esc(s.title)}</span></div>
         <div style="font-size:20px; color:var(--accent-fav)">❤</div>
       </div>`;
     });
@@ -4022,6 +4086,24 @@ function showFavorites() {
 
 function closeAllModals() {
   document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+  if (sessionWarnResolver) { const r = sessionWarnResolver; sessionWarnResolver = null; r(false); }
+}
+
+// --- Avertissement "session non récente" : affiché une seule fois par session ---
+let sessionWarnResolver = null;
+let outdatedWarnedKey = null; // "tierlist|session" pour laquelle l'avertissement a déjà été confirmé
+function askOutdatedSession(name) {
+  return new Promise(resolve => {
+    sessionWarnResolver = resolve;
+    document.getElementById('sessionWarnText').textContent =
+      `Ta session active est « ${name} », qui n'est pas la plus récente. Les chansons que tu ajoutes seront placées dans cette session. Ce message ne réapparaîtra pas tant que tu restes dans cette session.`;
+    document.getElementById('sessionWarnModal').style.display = 'flex';
+  });
+}
+function resolveSessionWarn(ok) {
+  document.getElementById('sessionWarnModal').style.display = 'none';
+  const r = sessionWarnResolver; sessionWarnResolver = null;
+  if (r) r(ok);
 }
 
 function closeModal(e) { 
@@ -4110,7 +4192,7 @@ function renderSessions() {
         ondragstart="sessDragStart(event)" ondragover="sessDragOver(event)" ondrop="sessDrop(event)" ondragend="sessDragEnd(event)"
         style="cursor:grab; ${isActive ? 'border-color: var(--accent-primary); background: rgba(99,102,241,0.08);' : ''}" onclick="toggleHistoryDetail('detail-${sid}')">
       <div class="session-head">
-        <span class="session-name">${isActive ? '▶ ' : ''}${sess.name || sid}</span>
+        <span class="session-name">${isActive ? '▶ ' : ''}${esc(sess.name || sid)}</span>
         <div style="display:flex; align-items:center; gap:6px;">
           ${stats.avg !== null ? `<span class="session-avg-badge">${stats.avg} / 10</span>` : ''}
           ${isActive ? '<span style="font-size:11px; background:var(--accent-gradient); color:white; padding:2px 8px; border-radius:20px;">Active</span>' : ''}
@@ -4172,7 +4254,7 @@ function renderSessionDetail(sessionId, stats) {
   Object.values(stats.tierCounts).forEach(tc => {
     const pct = stats.count > 0 ? Math.round(tc.count / stats.count * 100) : 0;
     html += `<div class="tier-chart-bar">
-      <span class="bar-label">${tc.name.split(' ')[0]}</span>
+      <span class="bar-label">${esc(tc.name.split(' ')[0])}</span>
       <div class="bar-track">
         <div class="bar-fill" style="width:${pct}%; background:${tc.color};">${tc.count > 0 ? tc.count : ''}</div>
       </div>
@@ -4184,7 +4266,7 @@ function renderSessionDetail(sessionId, stats) {
     stats.top3.forEach((s, i) => {
       html += `<div class="rank-item top" style="padding:6px 8px;">
         <span class="rank-pos" style="font-size:12px;">#${i+1}</span>
-        <span class="rank-name artist-clickable" style="font-size:12px;cursor:pointer;" onclick="searchByArtist('${s.artist.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste">${s.artist} — ${s.title}</span>
+        <span class="rank-name artist-clickable" style="font-size:12px;cursor:pointer;" onclick="searchByArtist('${escJs(s.artist)}')" title="Filtrer par cet artiste">${esc(s.artist)} — ${esc(s.title)}</span>
       </div>`;
     });
   }
@@ -4194,7 +4276,7 @@ function renderSessionDetail(sessionId, stats) {
     stats.flop3.forEach((s, i) => {
       html += `<div class="rank-item flop" style="padding:6px 8px;">
         <span class="rank-pos" style="font-size:12px;">#${i+1}</span>
-        <span class="rank-name artist-clickable" style="font-size:12px;cursor:pointer;" onclick="searchByArtist('${s.artist.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste">${s.artist} — ${s.title}</span>
+        <span class="rank-name artist-clickable" style="font-size:12px;cursor:pointer;" onclick="searchByArtist('${escJs(s.artist)}')" title="Filtrer par cet artiste">${esc(s.artist)} — ${esc(s.title)}</span>
       </div>`;
     });
   }
@@ -4221,6 +4303,7 @@ function createNewSession() {
 }
 
 function activateSession(sid) {
+  outdatedWarnedKey = null; // on a changé de session : l'avertissement peut revenir
   data.activeSessionId = sid;
   save();
   renderSessions();
@@ -4442,7 +4525,7 @@ function showStats() {
     if(isTop) topTierCount += t.songs.length;
     const pct = totalSongs > 0 ? (t.songs.length / totalSongs * 100).toFixed(0) : 0;
     tierCountsHTML += `<div class="tier-chart-bar">
-      <span class="bar-label">${t.name.split(' ')[0]}</span>
+      <span class="bar-label">${esc(t.name.split(' ')[0])}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${t.color};">${t.songs.length > 0 ? t.songs.length : ''}</div></div>
     </div>`;
   });
@@ -4470,7 +4553,7 @@ function showStats() {
     <div class="stat-row"><strong>Total Chansons :</strong> <span>${totalSongs}</span></div>
     <div class="stat-row"><strong>Artistes :</strong> <span>${uniqueArtists}</span></div>
     <div class="stat-row"><strong>Moyenne Globale :</strong> <span>${globalAvg} / 10</span></div>
-    <div class="stat-row"><strong>Le plus présent :</strong> <span>${mostProductive.name} (${mostProductive.count} sons)</span></div>
+    <div class="stat-row"><strong>Le plus présent :</strong> <span>${esc(mostProductive.name)} (${mostProductive.count} sons)</span></div>
 
     <div class="stat-section">
       <div class="stat-title">📊 Répartition par Catégorie</div>
@@ -4485,11 +4568,11 @@ function showStats() {
       </div>
       <div class="session-card best" onclick="openSessionHistory('${bestSess.id}')" title="Cliquez pour voir l'historique">
         <div class="session-date">Session la plus généreuse</div>
-        <div class="session-data">${bestSess.id !== '-' ? getSessionName(bestSess.id) : 'N/A'} : ${bestSess.avg.toFixed ? bestSess.avg.toFixed(1) : bestSess.avg} / 10 <small>(${bestSess.count} titres)</small></div>
+        <div class="session-data">${bestSess.id !== '-' ? esc(getSessionName(bestSess.id)) : 'N/A'} : ${bestSess.avg.toFixed ? bestSess.avg.toFixed(1) : bestSess.avg} / 10 <small>(${bestSess.count} titres)</small></div>
       </div>
       <div class="session-card worst" onclick="openSessionHistory('${worstSess.id}')" title="Cliquez pour voir l'historique">
         <div class="session-date">Session la plus sévère</div>
-        <div class="session-data">${worstSess.id !== '-' ? getSessionName(worstSess.id) : 'N/A'} : ${worstSess.avg.toFixed ? worstSess.avg.toFixed(1) : worstSess.avg} / 10 <small>(${worstSess.count} titres)</small></div>
+        <div class="session-data">${worstSess.id !== '-' ? esc(getSessionName(worstSess.id)) : 'N/A'} : ${worstSess.avg.toFixed ? worstSess.avg.toFixed(1) : worstSess.avg} / 10 <small>(${worstSess.count} titres)</small></div>
       </div>
     </div>
 
@@ -4498,7 +4581,7 @@ function showStats() {
       ${top3.length > 0 ? top3.map((r, i) => `
         <div class="rank-item top">
           <span class="rank-pos">#${r.rank}</span>
-          <span class="rank-name artist-clickable" onclick="searchByArtist('${r.name.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste" style="cursor:pointer;">${r.name}</span>
+          <span class="rank-name artist-clickable" onclick="searchByArtist('${escJs(r.name)}')" title="Filtrer par cet artiste" style="cursor:pointer;">${esc(r.name)}</span>
           <span class="rank-avg">${r.points} / 100</span>
         </div>`).join('') : '<div style="opacity:0.5; font-size:13px">Pas assez de données.</div>'}
     </div>
@@ -4508,7 +4591,7 @@ function showStats() {
       ${flop3.length > 0 ? flop3.map((r, i) => `
         <div class="rank-item flop">
           <span class="rank-pos">#${i+1}</span>
-          <span class="rank-name artist-clickable" onclick="searchByArtist('${r.name.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste" style="cursor:pointer;">${r.name}</span>
+          <span class="rank-name artist-clickable" onclick="searchByArtist('${escJs(r.name)}')" title="Filtrer par cet artiste" style="cursor:pointer;">${esc(r.name)}</span>
           <span class="rank-avg">${r.points} / 100</span>
         </div>`).join('') : '<div style="opacity:0.5; font-size:13px">Tout le monde est bon.</div>'}
     </div>
@@ -4607,7 +4690,7 @@ async function renderAllArtists() {
     let colorClass = i < 3 ? "top" : (i >= rankings.length - 3 && rankings.length > 3 ? "flop" : "");
     html += `<div class="rank-item ${colorClass}" style="margin-bottom:5px;">
       <span class="rank-pos" style="font-size:12px; width:30px; opacity:0.7;">#${r.rank}</span>
-      <span class="rank-name artist-clickable" onclick="searchByArtist('${r.name.replace(/'/g, "\\'")}')" title="Filtrer par cet artiste" style="cursor:pointer;">${r.name} <span style="font-size:10px; opacity:0.5; font-weight:normal; margin-left:4px;">(Moy. pure: ${r.avg})</span></span>
+      <span class="rank-name artist-clickable" onclick="searchByArtist('${escJs(r.name)}')" title="Filtrer par cet artiste" style="cursor:pointer;">${esc(r.name)} <span style="font-size:10px; opacity:0.5; font-weight:normal; margin-left:4px;">(Moy. pure: ${r.avg})</span></span>
       <span class="rank-avg" style="background:var(--accent-gradient); color:white; min-width: 65px;">${r.points} / 100</span>
       <span style="font-size:11px; opacity:0.6; width:50px; text-align:right;">${r.count} 🎵</span>
     </div>`;
@@ -4627,7 +4710,7 @@ function buildMoveDropdownItems(songId, excludeId) {
   return Object.keys(sessions)
     .filter(id => id !== excludeId)
     .sort((a, b) => (sessions[a].order ?? 0) - (sessions[b].order ?? 0))
-    .map(id => `<button onclick="moveSongToSession('${songId}', '${id}', '${excludeId}')">${(sessions[id].name || id).replace(/"/g, '&quot;')}</button>`)
+    .map(id => `<button onclick="moveSongToSession('${songId}', '${id}', '${excludeId}')">${esc(sessions[id].name || id)}</button>`)
     .join('');
 }
 
@@ -4690,11 +4773,11 @@ function showSessionCards(sessionId) {
       group.songs.forEach(s => {
         const dropdownId = `move-${s.id}`;
         html += `<div class="session-card-row">
-          <div class="session-card-info" onclick="window.open('${s.youtubeUrl}','_blank')" title="Ouvrir sur YouTube">
-            <div class="session-card-cover" style="background-image:url(${s.cover});"></div>
+          <div class="session-card-info" onclick="window.open('${escJs(safeUrl(s.youtubeUrl))}','_blank')" title="Ouvrir sur YouTube">
+            <div class="session-card-cover" style="background-image:url(${safeUrl(s.cover)});"></div>
             <div style="min-width:0;">
-              <div class="session-card-artist">${s.artist}</div>
-              <div class="session-card-title">${s.title}</div>
+              <div class="session-card-artist">${esc(s.artist)}</div>
+              <div class="session-card-title">${esc(s.title)}</div>
             </div>
           </div>
           <div class="session-move-wrap">
@@ -4777,7 +4860,7 @@ function render(){
     const header = document.createElement("div");
     header.className = "tier-header";
     header.style.background = `linear-gradient(90deg, ${t.color}, ${adjustColor(t.color, -40)})`;
-    header.innerHTML = `<span>${t.name}</span>`;
+    header.innerHTML = `<span>${esc(t.name)}</span>`;
 
     const controls = document.createElement("div");
     controls.className = "tier-controls";
@@ -4834,7 +4917,7 @@ function render(){
       somItem.className = "sommaire-item";
       somItem.setAttribute("data-tier-id", t.id);
       somItem.style.borderLeftColor = t.color;
-      somItem.innerHTML = `<span>${t.name}</span><span class="sommaire-count">${visibleCount}</span>`;
+      somItem.innerHTML = `<span>${esc(t.name)}</span><span class="sommaire-count">${visibleCount}</span>`;
       somItem.onclick = () => {
         const target = document.getElementById(`tier-node-${t.id}`);
         const y = target.getBoundingClientRect().top + window.pageYOffset - 80;
@@ -4875,7 +4958,7 @@ function createCard(song){
   if(song.uncertain) card.classList.add("is-uncertain");
   if(selectedIds.has(song.id)) card.classList.add("selected");
   card.draggable = true;
-  card.style.backgroundImage = `url(${song.cover})`;
+  card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
 
   card.onclick = (e) => {
     if(e.target.closest('.card-play-btn') || e.target.closest('.card-tools')) return;
@@ -4950,8 +5033,8 @@ function createCard(song){
     <div class="fav-badge">${ICON.heartFill}</div>
     <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
     <div class="card-overlay">
-      <strong>${song.artist}</strong>
-      <span>${song.title}</span>
+      <strong>${esc(song.artist)}</strong>
+      <span>${esc(song.title)}</span>
       ${song.chatRating ? `<span style="color:#bfdbfe; font-size:11px; margin-top:2px;">Chat: ${song.chatRating}/10</span>` : ''}
     </div>
     <div class="card-tools">
@@ -5268,29 +5351,22 @@ document.getElementById('manualAppleLinkInput').addEventListener('blur', autoFil
 // affichage) — utilisée aussi bien par l'ajout manuel que par le lien Apple Music.
 async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview) {
   if (isActiveSessionOutdated()) {
-    const activeSession = data.sessions[data.activeSessionId];
-    const activeName = (activeSession && activeSession.name) || data.activeSessionId;
-    const proceed = confirm(`Ta session active est "${activeName}", qui n'est pas la plus récente.\n\nCette chanson va être ajoutée dans cette session-là. Continuer ?`);
-    if (!proceed) return null;
+    const warnKey = (currentTierlistId || 'local') + '|' + data.activeSessionId;
+    if (outdatedWarnedKey !== warnKey) {
+      const activeSession = data.sessions[data.activeSessionId];
+      const activeName = (activeSession && activeSession.name) || data.activeSessionId;
+      const proceed = await askOutdatedSession(activeName);
+      if (!proceed) return null;
+      outdatedWarnedKey = warnKey;
+    }
+  } else {
+    outdatedWarnedKey = null;
   }
 
   if (!cover) cover = `https://ui-avatars.com/api/?name=${encodeURIComponent(mainArtist)}&background=random&color=fff&size=300&font-size=0.33`;
 
-  let youtubeUrl = "";
-  if (YOUTUBE_API_KEY) {
-    try {
-      const query = `${mainArtist} ${displayTitle} Official MV`;
-      const ytRes = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&maxResults=1&key=${YOUTUBE_API_KEY}`);
-      const ytJson = await ytRes.json();
-      if (ytJson.items && ytJson.items.length > 0) {
-        youtubeUrl = `https://www.youtube.com/watch?v=${ytJson.items[0].id.videoId}`;
-      } else throw new Error("No video");
-    } catch (e) {
-      youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(mainArtist + " " + displayTitle + " official mv")}`;
-    }
-  } else {
-    youtubeUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(mainArtist + " " + displayTitle + " official mv")}`;
-  }
+  const youtubeFallback = `https://www.youtube.com/results?search_query=${encodeURIComponent(mainArtist + " " + displayTitle + " official mv")}`;
+  const youtubeUrl = (await findYoutubeVideoUrl(`${mainArtist} ${displayTitle} Official MV`)) || youtubeFallback;
 
   const sessionId = getCurrentSessionId();
   const newSong = {
@@ -5420,7 +5496,7 @@ document.addEventListener("dragend", () => {
 
 updateHeaderHeight(); // Initialisation de la hauteur du header au chargement
 render();
-setTimeout(syncCovers, 1500);
+// (La synchronisation automatique des pochettes/liens YouTube au chargement a été retirée : elle consommait le quota de l'API.)
 document.getElementById("twitchChannelInput").value = savedTwitchChannel;
 changeTwitchChannel();
 initAuth();
