@@ -1289,27 +1289,35 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
 .twitch-fallback { padding:6px 10px; font-size:11px; text-align:center; color:var(--text-muted); border-top:var(--card-border); }
 .twitch-fallback a { color:var(--accent-primary); font-weight:600; }
 
-/* ==== Mode streameur ==== */
+/* ==== Mode streameur : la tier list ne change pas (8 cartes de large) ==== */
 #streamFrames { display:none; }
-body.stream-mode #streamFrames { display:block; }
-body.stream-frames-off #streamFrames { display:none; }
-.cam-frame { position:fixed; left:0.5vw; width:23.7vw; height:31vh; display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
-.cam-frame.cam1 { top:13.3vh; }
-.cam-frame.cam2 { top:55.9vh; }
-body.stream-mode .cam-frame.cam1 { display:block; }
-body.stream-duo .cam-frame.cam2 { display:block; }
-body.stream-mode { --stream-left:26vw; --stream-chat-w:clamp(260px, 15vw, 340px); --stream-right:calc(var(--stream-chat-w) + 3vw); }
-body.stream-mode .main { max-width:none; margin:0; padding-left:var(--stream-left); padding-right:var(--stream-right); }
-body.stream-mode .twitch-sidebar { display:flex !important; left:auto; right:1vw; width:var(--stream-chat-w); top:13.3vh; height:calc(100vh - 15.3vh); }
-body.stream-mode .pool-container { left:calc(var(--stream-left) + (100vw - var(--stream-left) - var(--stream-right)) / 2); width:calc(100vw - var(--stream-left) - var(--stream-right) - 2vw); max-width:1200px; }
-body.stream-mode .edit-fab, body.stream-mode .scroll-top-btn { display:none !important; }
-body.stream-solo .sommaire-sidebar { display:flex !important; left:0.5vw; width:23.7vw; top:calc(13.3vh + 31vh + 2vh); max-height:calc(100vh - 13.3vh - 31vh - 4vh); }
-body.stream-duo .sommaire-sidebar { display:none !important; }
-@media (min-width: 1880px) {
-  body.stream-duo { --stream-som-w:clamp(200px, 11vw, 240px); --stream-right:calc(var(--stream-chat-w) + var(--stream-som-w) + 4vw); }
-  body.stream-duo .twitch-sidebar { right:calc(var(--stream-som-w) + 2vw); }
-  body.stream-duo .sommaire-sidebar { display:flex !important; left:auto; right:1vw; width:var(--stream-som-w); top:13.3vh; max-height:calc(100vh - 15.3vh); }
+body.sommaire-off .sommaire-sidebar { display:none !important; }
+@media (min-width: 1750px) {
+  body.stream-mode { --cam1-top:calc(var(--header-height) + 126px + var(--banner-offset)); --cam-h:31vh; }
+  body.stream-mode #streamFrames { display:block; }
+  body.stream-frames-off #streamFrames { display:none; }
+  .cam-frame { position:fixed; left:0.5vw; width:23.7vw; height:var(--cam-h); display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
+  .cam-frame.cam1 { top:var(--cam1-top); }
+  .cam-frame.cam2 { top:calc(var(--cam1-top) + 42.6vh); }
+  body.stream-mode .cam-frame.cam1 { display:block; }
+  body.stream-duo .cam-frame.cam2 { display:block; }
+  /* la tier list garde sa largeur ; elle ne se décale que si elle toucherait la colonne des caméras */
+  body.stream-mode .main { margin-left:max(24.3vw, calc((100% - 1320px) / 2)); margin-right:auto; }
+  body.stream-mode .twitch-sidebar { display:flex !important; }
+  body.stream-mode .edit-fab, body.stream-mode .scroll-top-btn { display:none !important; }
+  /* Solo : le sommaire (taille normale) passe sous la caméra */
+  body.stream-solo .sommaire-sidebar { display:flex !important; left:0.5vw; width:250px; top:calc(var(--cam1-top) + var(--cam-h) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h) - 4vh); }
+  /* Duo : plus de sommaire à gauche */
+  body.stream-duo .sommaire-sidebar { display:none !important; }
 }
+/* Duo : le sommaire n'apparaît à droite du tchat que s'il y a la place */
+@media (min-width: 2540px) {
+  body.stream-duo .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; }
+}
+body.sommaire-off .sommaire-sidebar { display:none !important; }
+/* Petits écrans : rien du mode streameur dans le menu (le sondage reste) */
+@media (max-width: 1750px) { #btn-stream-solo, #btn-stream-duo, #btn-stream-frames { display:none; } }
+@media (max-width: 1672px) { #btn-sommaire { display:none; } }
 </style>
 </head>
 <body class="dark">
@@ -1356,6 +1364,10 @@ body.stream-duo .sommaire-sidebar { display:none !important; }
         <button onclick="toggleCompact()" id="compactBtn" title="Vue Compacte" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           Compact
+        </button>
+        <button onclick="toggleSommaire()" id="btn-sommaire" title="Afficher ou masquer le sommaire" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+          Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
         </button>
         <button onclick="exportPng()" title="Exporter la Tier List en PNG" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -4128,7 +4140,7 @@ function applyStreamMode() {
   b.classList.toggle('stream-frames-off', !streamFrames);
   ['solo', 'duo'].forEach(m => { const el = document.getElementById('btn-stream-' + m); if (el) el.classList.toggle('active-state', streamMode === m); });
   const fr = document.getElementById('btn-stream-frames'); if (fr) fr.classList.toggle('active-state', streamFrames);
-  if (streamMode !== 'off') {
+  if (streamMode !== 'off' && window.innerWidth >= 1750) {
     if (!twitchVisible) toggleTwitch();   // le tchat doit être visible en mode stream
     const iframe = document.getElementById('twitchIframe');
     if (iframe && !iframe.getAttribute('src')) changeTwitchChannel();
@@ -4139,6 +4151,19 @@ function setStreamMode(m) {
   localStorage.setItem('ktier_stream_mode', streamMode);
   applyStreamMode();
 }
+// --- Sommaire : bouton on/off (menu Affichage) ---
+let sommaireOn = localStorage.getItem('ktier_sommaire') !== 'off';
+function applySommaire() {
+  document.body.classList.toggle('sommaire-off', !sommaireOn);
+  const st = document.getElementById('sommaireStatus'); if (st) st.textContent = sommaireOn ? 'ON' : 'OFF';
+  const bt = document.getElementById('btn-sommaire'); if (bt) bt.classList.toggle('active-state', sommaireOn);
+}
+function toggleSommaire() {
+  sommaireOn = !sommaireOn;
+  localStorage.setItem('ktier_sommaire', sommaireOn ? 'on' : 'off');
+  applySommaire();
+}
+
 function toggleStreamFrames() {
   streamFrames = !streamFrames;
   localStorage.setItem('ktier_stream_frames', streamFrames ? 'on' : 'off');
@@ -4168,7 +4193,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMegaMenu(); });
 window.addEventListener('resize', () => { if (window.innerWidth > 820) closeMegaMenu(); });
-window.addEventListener('load', () => setTimeout(applyStreamMode, 0));
+window.addEventListener('load', () => setTimeout(() => { applyStreamMode(); applySommaire(); }, 0));
 
 let isSyncing = false;
 
