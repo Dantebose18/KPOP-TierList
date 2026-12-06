@@ -1288,10 +1288,10 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
 /* ==== Mode streameur : la tier list ne bouge pas ; la caméra est centrée dans la marge de gauche ==== */
 #streamFrames { display:none; }
 @media (min-width: 1750px) {
-  body.stream-mode { --cam-gap:1.4vw; --cam1-top:calc(var(--header-height) + 126px + var(--banner-offset)); --cam-h-est:calc(((100vw - 1320px) / 2 - 2.8vw) * 0.75); }
+  body.stream-mode { --som-right:calc(max(20px, 50vw - 930px) + min(250px, 50vw - 676px)); --cam-gap:max(8px, calc((100% - 1320px) / 2 - var(--som-right))); --cam1-top:calc(var(--header-height) + 126px + var(--banner-offset)); --cam-h-est:calc((var(--som-right) * 2 - 50vw + 660px) * 0.75); }
   body.stream-mode #streamFrames { display:block; }
   body.stream-frames-off #streamFrames { display:none; }
-  .cam-frame { position:fixed; left:var(--cam-gap, 1.4vw); width:calc((100% - 1320px) / 2 - 2 * var(--cam-gap, 1.4vw)); aspect-ratio:4 / 3; display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
+  .cam-frame { position:fixed; left:var(--cam-gap, 16px); width:calc(var(--som-right, 600px) - var(--cam-gap, 16px)); aspect-ratio:4 / 3; display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
   .cam-frame.cam1 { top:var(--cam1-top); }
   .cam-frame.cam2 { top:calc(var(--cam1-top) + 42.6vh); }
   body.stream-mode .cam-frame.cam1 { display:block; }
@@ -1332,12 +1332,12 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 
 /* ==== Mobile : cartes centrées (marges égales de chaque côté) ==== */
 @media (max-width: 768px) {
-  .cards { display:grid; grid-template-columns:repeat(auto-fill, 140px); justify-content:center; gap:10px; padding:15px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill, 140px); justify-content:center; gap:20px; padding:18px 15px; }
 }
 
 /* ==== Bouton lecture : plus lisible sur toutes les pochettes ==== */
-.card-play-btn { background:rgba(8,8,18,0.42); border:1.5px solid rgba(255,255,255,0.9); box-shadow:0 0 0 5px rgba(8,8,18,0.16), 0 6px 18px rgba(0,0,0,0.5); }
-.card-play-btn .ico { filter:drop-shadow(0 1px 2px rgba(0,0,0,0.6)); }
+.card-play-btn { background:var(--accent-gradient); border:2px solid rgba(255,255,255,0.95); color:#fff; box-shadow:0 8px 22px rgba(99,102,241,0.5), 0 0 0 5px rgba(255,255,255,0.14); margin-top:-14px; }
+.card-play-btn .ico { filter:drop-shadow(0 1px 1px rgba(0,0,0,0.25)); }
 </style>
 </head>
 <body class="dark">
@@ -1345,7 +1345,7 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 
 <header>
   <div class="header-left">
-    <div class="logo" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Remonter tout en haut" role="link"><svg class="logo-lockup" viewBox="0 0 2414 842" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="K-TIER"><defs><linearGradient id="logoGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2414" y2="842"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M285.2 821.1C239.8 816.1 206.5 787.3 197.2 745.2C195.2 736.1 194.9 732.2 194.8 708.4C194.6 689.1 194.6 686.7 194.1 686.3C193.7 685.9 188 685.8 165.4 685.7L137.2 685.5 L134.2 684.6C117.7 679.4 109 663.8 113.6 647.6C117 636.1 126.6 628.4 139.3 627.3C144 626.9 251.6 627.3 252.4 627.7C253.3 628.2 253.3 629.2 253.3 676.2C253.3 715 253.4 723.1 253.8 727.1C255.7 744.8 266.2 757.7 282.5 762.2C287.4 763.6 297.1 763.6 302.2 762.2C317.8 758 328.5 744.9 330 728.3C330.2 725.7 330.3 627.9 330.3 423.2L330.2 121.8 L329.4 119C327.6 112.3 326.3 109.2 323.3 105.1C306.8 81.6 268.6 85.7 257.2 112.2C253.6 120.4 253.7 118.9 253.5 172.6C253.3 219.7 253.3 219.8 252.5 220.1C251.2 220.6 137.8 220.4 135.3 219.9C107.8 214.4 104.1 175.6 130 165.2C135.3 163.1 133.8 163.2 165.6 163.1C191.6 163 194.7 162.9 195.1 162.4C195.4 162 195.5 157.7 195.5 140.5C195.6 115.4 195.9 111.7 199 100.2C209 63.8 240 37.2 278.8 31.8C284.9 30.9 300.2 30.9 305.6 31.7C349 38.4 382.5 72.3 388.2 115.3C389 121.3 389.2 725.3 388.4 733.3C383.9 778.7 351.7 813.1 307.2 820.3C302.9 821 288.8 821.5 285.2 821.1ZM684.7 821.1C668.1 820.2 652 815.3 638.9 807.1C628.5 800.5 624.3 796.8 605.2 777.6C563.2 735.4 501.4 673 485.2 656.7C475.3 646.7 460.8 632.1 453 624.2C436.5 607.6 432.5 603.1 432.1 601.4C431.5 598.1 435 586 438.8 578.2C443.1 569.4 454 554.7 458.7 551.3C460.3 550.2 460.9 550.7 468 558.2C471.6 562 484.3 574.9 496.3 586.8C520.2 610.6 584.8 675.4 609.5 700.3C669.5 760.7 665.4 756.8 672.2 760.1C701.9 774.3 735 748.3 728.4 715.9C726 704.7 725.1 703.5 697.2 675.4C684.9 663 664.5 642.4 651.8 629.7C639.2 616.9 616.4 594 601.1 578.7C556.5 533.8 517.9 494.8 517.6 494.2C516.9 493 518.1 491.6 532.6 476.8C550.1 458.8 555.2 453.7 556.2 453.5C557.3 453.2 557 453 574.8 471.1C598.6 495.5 673.1 570.4 719.4 616.5C765.2 662.2 765.6 662.5 770.5 670C778.1 681.5 781.9 690 784.7 702C796.8 754.6 764.5 806.5 711.9 818.8C704.9 820.5 692.2 821.5 684.7 821.1ZM790.7 590.8C790 590.7 787.6 590.4 785.2 590.2C770.5 588.4 755.1 582.3 741.4 572.8C736 569 732 565.3 713.8 546.9C704.1 537.2 673.3 506.2 645.2 478.2C616.9 449.8 594.3 426.9 594.3 426.6C594.3 426.3 606.2 414.1 620.8 399.4C635.3 384.8 652 367.9 658 361.8C664 355.8 674.2 345.4 680.9 338.8C687.5 332.2 701.4 318.2 711.7 307.7C735.8 283.1 738.8 280.4 750.4 272.6C781.6 251.4 830 254.6 861.3 279.9C878.8 294 893.2 320.6 895.6 343.3C898.6 370.5 890.7 396.5 872.4 419.2C870.1 421.9 868.3 424.4 868.3 424.7C868.3 425.1 869.5 426.7 870.9 428.4C882.2 441.8 887.5 450.8 891.9 463.8C895.2 473.7 896.2 480.4 896.1 493.7C896.1 509.8 894.5 518.1 888.9 531.3C875.4 563.5 846.7 585.7 813 590.2C809.3 590.7 793.3 591.1 790.7 590.8ZM93.5 569.3C80.3 568.4 69.5 559.5 66.1 547C65.1 543.2 65.3 534.2 66.4 530.9C70.2 520.1 78.7 512.9 89.5 511.3C94.5 510.6 251.8 511 252.6 511.8C253.1 512.3 253.2 513.9 253.3 539.1C253.4 567.2 253.3 568.5 252.4 569C251.6 569.4 98.5 569.7 93.5 569.3ZM421.8 535.2C421.5 534.8 421.6 459.4 421.9 456.8L422.1 455.2 L439.5 437.5C458.2 418.4 494.6 381.7 529.8 346.5C551.1 325.2 557.8 318.4 598.8 277C620.9 254.7 663.1 212 675.3 199.5C680 194.7 686.8 187.8 690.5 184.2C702.3 172.4 734.2 139.9 736.7 137.2C751.8 120.3 748.7 92.5 730.2 79.7C718.4 71.6 702.2 70.7 688.7 77.5C683.5 80.1 681 82.3 665.9 97.6C637.7 126.1 524.2 240.4 465.5 299.3C434.2 330.6 423.3 341.4 422.8 341.3C421.7 341.1 421.7 339.3 421.7 299.8L421.8 260.9 L435 248.1C449.6 233.8 462.1 221.3 475.3 207.8C480.2 202.9 491.8 191.1 501.2 181.7C510.5 172.2 526.9 155.7 537.5 144.8C569.2 112.5 636.1 45.6 640.7 41.5C648.8 34.2 655.2 29.6 663.1 25.5C688.2 12.3 718.2 11 744.7 22.1C776.9 35.4 801.2 68 804.3 102C806.6 127.2 801.1 147.8 787 166.7C781.9 173.5 738.8 217.6 659.2 297.5C607.1 349.7 550.2 407.1 534 423.5C514.4 443.5 485.3 472.9 462.7 495.8C449.9 508.7 435.8 522.9 431.3 527.4C423.5 535.3 422.4 536.2 421.8 535.2ZM805.9 532.2C831.3 527.7 845.2 499.8 833.8 476.2C831 470.4 830 469.2 807.4 446.8C789.9 429.5 786 425.4 786 424.7C786 424 789.9 419.9 807.2 402.7C828.9 380.9 830.4 379.3 832.7 374.9C843.5 354.3 835.6 326.9 816.6 319.1C803.5 313.8 788.3 315.6 777.1 323.8C774.1 326 699.9 400.4 681.1 420.1C675.9 425.5 676 425.3 678.6 428.5C681.5 432.1 772.5 522.9 775.2 524.9C783.5 531.2 795.3 534 805.9 532.2ZM50.2 453C41.5 451.8 34.4 447.4 29.9 440.6C19.5 424.9 25.8 404.1 43.2 397.2C48.2 395.2 41.8 395.3 151.6 395.4L252.1 395.5 L252.7 396.3C253.6 397.4 253.5 451.6 252.7 452.5C252 453.1 54.5 453.6 50.2 453ZM90.8 336.5C75.1 333.2 65.6 322.5 65.6 308C65.5 294 72.9 283.8 85.9 279.8L88.8 278.8 L170.6 278.8C251.2 278.8 252.4 278.8 252.9 279.5C253.7 280.6 253.6 334.7 252.7 335.7L252.1 336.5 L171.8 336.5C127.6 336.6 91.2 336.5 90.8 336.5Z" fill="url(#logoGrad)" fill-rule="evenodd"/><path d="M1004.6 416.2H1100.6M1246.6 220.2H1546.6M1396.6 220.2V612.2M1684.6 220.2V612.2M1822.6 220.2V612.2M1822.6 220.2H2027.6M1822.6 416.2H1987.6M1822.6 612.2H2027.6M2165.6 220.2V612.2M2165.6 220.2H2260.6A98 98 0 0 1 2260.6 416.2H2165.6M2255.6 416.2L2360.6 612.2" fill="none" stroke="url(#logoGrad)" stroke-width="84" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="logo" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" title="Remonter tout en haut" role="link"><svg class="logo-lockup" viewBox="0 0 2302 842" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="K-TIER"><defs><linearGradient id="logoGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="2302" y2="842"><stop offset="0" stop-color="#6366f1"/><stop offset="1" stop-color="#ec4899"/></linearGradient></defs><path d="M285.2 821.1C239.8 816.1 206.5 787.3 197.2 745.2C195.2 736.1 194.9 732.2 194.8 708.4C194.6 689.1 194.6 686.7 194.1 686.3C193.7 685.9 188 685.8 165.4 685.7L137.2 685.5 L134.2 684.6C117.7 679.4 109 663.8 113.6 647.6C117 636.1 126.6 628.4 139.3 627.3C144 626.9 251.6 627.3 252.4 627.7C253.3 628.2 253.3 629.2 253.3 676.2C253.3 715 253.4 723.1 253.8 727.1C255.7 744.8 266.2 757.7 282.5 762.2C287.4 763.6 297.1 763.6 302.2 762.2C317.8 758 328.5 744.9 330 728.3C330.2 725.7 330.3 627.9 330.3 423.2L330.2 121.8 L329.4 119C327.6 112.3 326.3 109.2 323.3 105.1C306.8 81.6 268.6 85.7 257.2 112.2C253.6 120.4 253.7 118.9 253.5 172.6C253.3 219.7 253.3 219.8 252.5 220.1C251.2 220.6 137.8 220.4 135.3 219.9C107.8 214.4 104.1 175.6 130 165.2C135.3 163.1 133.8 163.2 165.6 163.1C191.6 163 194.7 162.9 195.1 162.4C195.4 162 195.5 157.7 195.5 140.5C195.6 115.4 195.9 111.7 199 100.2C209 63.8 240 37.2 278.8 31.8C284.9 30.9 300.2 30.9 305.6 31.7C349 38.4 382.5 72.3 388.2 115.3C389 121.3 389.2 725.3 388.4 733.3C383.9 778.7 351.7 813.1 307.2 820.3C302.9 821 288.8 821.5 285.2 821.1ZM684.7 821.1C668.1 820.2 652 815.3 638.9 807.1C628.5 800.5 624.3 796.8 605.2 777.6C563.2 735.4 501.4 673 485.2 656.7C475.3 646.7 460.8 632.1 453 624.2C436.5 607.6 432.5 603.1 432.1 601.4C431.5 598.1 435 586 438.8 578.2C443.1 569.4 454 554.7 458.7 551.3C460.3 550.2 460.9 550.7 468 558.2C471.6 562 484.3 574.9 496.3 586.8C520.2 610.6 584.8 675.4 609.5 700.3C669.5 760.7 665.4 756.8 672.2 760.1C701.9 774.3 735 748.3 728.4 715.9C726 704.7 725.1 703.5 697.2 675.4C684.9 663 664.5 642.4 651.8 629.7C639.2 616.9 616.4 594 601.1 578.7C556.5 533.8 517.9 494.8 517.6 494.2C516.9 493 518.1 491.6 532.6 476.8C550.1 458.8 555.2 453.7 556.2 453.5C557.3 453.2 557 453 574.8 471.1C598.6 495.5 673.1 570.4 719.4 616.5C765.2 662.2 765.6 662.5 770.5 670C778.1 681.5 781.9 690 784.7 702C796.8 754.6 764.5 806.5 711.9 818.8C704.9 820.5 692.2 821.5 684.7 821.1ZM790.7 590.8C790 590.7 787.6 590.4 785.2 590.2C770.5 588.4 755.1 582.3 741.4 572.8C736 569 732 565.3 713.8 546.9C704.1 537.2 673.3 506.2 645.2 478.2C616.9 449.8 594.3 426.9 594.3 426.6C594.3 426.3 606.2 414.1 620.8 399.4C635.3 384.8 652 367.9 658 361.8C664 355.8 674.2 345.4 680.9 338.8C687.5 332.2 701.4 318.2 711.7 307.7C735.8 283.1 738.8 280.4 750.4 272.6C781.6 251.4 830 254.6 861.3 279.9C878.8 294 893.2 320.6 895.6 343.3C898.6 370.5 890.7 396.5 872.4 419.2C870.1 421.9 868.3 424.4 868.3 424.7C868.3 425.1 869.5 426.7 870.9 428.4C882.2 441.8 887.5 450.8 891.9 463.8C895.2 473.7 896.2 480.4 896.1 493.7C896.1 509.8 894.5 518.1 888.9 531.3C875.4 563.5 846.7 585.7 813 590.2C809.3 590.7 793.3 591.1 790.7 590.8ZM93.5 569.3C80.3 568.4 69.5 559.5 66.1 547C65.1 543.2 65.3 534.2 66.4 530.9C70.2 520.1 78.7 512.9 89.5 511.3C94.5 510.6 251.8 511 252.6 511.8C253.1 512.3 253.2 513.9 253.3 539.1C253.4 567.2 253.3 568.5 252.4 569C251.6 569.4 98.5 569.7 93.5 569.3ZM421.8 535.2C421.5 534.8 421.6 459.4 421.9 456.8L422.1 455.2 L439.5 437.5C458.2 418.4 494.6 381.7 529.8 346.5C551.1 325.2 557.8 318.4 598.8 277C620.9 254.7 663.1 212 675.3 199.5C680 194.7 686.8 187.8 690.5 184.2C702.3 172.4 734.2 139.9 736.7 137.2C751.8 120.3 748.7 92.5 730.2 79.7C718.4 71.6 702.2 70.7 688.7 77.5C683.5 80.1 681 82.3 665.9 97.6C637.7 126.1 524.2 240.4 465.5 299.3C434.2 330.6 423.3 341.4 422.8 341.3C421.7 341.1 421.7 339.3 421.7 299.8L421.8 260.9 L435 248.1C449.6 233.8 462.1 221.3 475.3 207.8C480.2 202.9 491.8 191.1 501.2 181.7C510.5 172.2 526.9 155.7 537.5 144.8C569.2 112.5 636.1 45.6 640.7 41.5C648.8 34.2 655.2 29.6 663.1 25.5C688.2 12.3 718.2 11 744.7 22.1C776.9 35.4 801.2 68 804.3 102C806.6 127.2 801.1 147.8 787 166.7C781.9 173.5 738.8 217.6 659.2 297.5C607.1 349.7 550.2 407.1 534 423.5C514.4 443.5 485.3 472.9 462.7 495.8C449.9 508.7 435.8 522.9 431.3 527.4C423.5 535.3 422.4 536.2 421.8 535.2ZM805.9 532.2C831.3 527.7 845.2 499.8 833.8 476.2C831 470.4 830 469.2 807.4 446.8C789.9 429.5 786 425.4 786 424.7C786 424 789.9 419.9 807.2 402.7C828.9 380.9 830.4 379.3 832.7 374.9C843.5 354.3 835.6 326.9 816.6 319.1C803.5 313.8 788.3 315.6 777.1 323.8C774.1 326 699.9 400.4 681.1 420.1C675.9 425.5 676 425.3 678.6 428.5C681.5 432.1 772.5 522.9 775.2 524.9C783.5 531.2 795.3 534 805.9 532.2ZM50.2 453C41.5 451.8 34.4 447.4 29.9 440.6C19.5 424.9 25.8 404.1 43.2 397.2C48.2 395.2 41.8 395.3 151.6 395.4L252.1 395.5 L252.7 396.3C253.6 397.4 253.5 451.6 252.7 452.5C252 453.1 54.5 453.6 50.2 453ZM90.8 336.5C75.1 333.2 65.6 322.5 65.6 308C65.5 294 72.9 283.8 85.9 279.8L88.8 278.8 L170.6 278.8C251.2 278.8 252.4 278.8 252.9 279.5C253.7 280.6 253.6 334.7 252.7 335.7L252.1 336.5 L171.8 336.5C127.6 336.6 91.2 336.5 90.8 336.5Z" fill="url(#logoGrad)" fill-rule="evenodd"/><path d="M1003.6 416.2H1055.6M1195.6 235.2H1467.6M1331.6 235.2V597.2M1607.6 235.2V597.2M1747.6 235.2V597.2M1747.6 235.2H1927.6M1747.6 416.2H1897.6M1747.6 597.2H1927.6M2067.6 235.2V597.2M2067.6 235.2H2159.6A90.5 90.5 0 0 1 2159.6 416.2H2067.6M2151.6 416.2L2245.6 597.2" fill="none" stroke="url(#logoGrad)" stroke-width="94" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   </div>
   
   <div class="header-center">
@@ -1861,9 +1861,20 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
     if (nowT - lastRun < 80) { clearTimeout(trailing); trailing = setTimeout(req, 80); return; }
     lastRun = nowT;
     const cs0 = getComputedStyle(root);
-    const probe = (parseFloat(cs0.getPropertyValue('--header-height')) || 70) + (parseFloat(cs0.getPropertyValue('--banner-offset')) || 0) + 30;
+    const baseProbe = (parseFloat(cs0.getPropertyValue('--header-height')) || 70) + (parseFloat(cs0.getPropertyValue('--banner-offset')) || 0) + 30;
+    // En bas de page, la ligne de lecture descend vers le bas de l'écran : les dernières catégories deviennent actives.
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const remaining = maxScroll - window.scrollY;
+    const span = window.innerHeight * 0.8;
+    let probe = baseProbe;
+    const windowLen = Math.min(span, maxScroll);   // page courte : on utilise toute la course du défilement
+    if (maxScroll > 0 && remaining < windowLen) probe += (1 - Math.max(0, remaining) / windowLen) * (window.innerHeight - baseProbe);
     let active = null;
     document.querySelectorAll('#tiers .tier').forEach(t => { if (t.getBoundingClientRect().top <= probe) active = t; });
+    if (!active) {   // tout en haut : la première catégorie est déjà « en cours » si elle est bien visible
+      const first = document.querySelector('#tiers .tier');
+      if (first && first.getBoundingClientRect().top < window.innerHeight * 0.6) active = first;
+    }
     const activeId = active ? String(active.id || '').replace('tier-node-', '') : null;
     document.querySelectorAll('.sommaire-item').forEach(it => it.classList.toggle('active', it.getAttribute('data-tier-id') === activeId));
     const head = active && active.querySelector('.tier-header');
@@ -4130,6 +4141,7 @@ function importJson(input) {
 }
 
 function toggleTwitch() {
+  if (!streamChatBusy) streamAutoShownChat = false;   // l'utilisateur reprend la main sur le tchat
   const chat = document.getElementById("twitchSidebar");
   twitchVisible = !twitchVisible;
   if(twitchVisible) chat.classList.remove("hidden");
@@ -4160,15 +4172,30 @@ function applyStreamMode() {
   b.classList.toggle('stream-frames-off', !streamFrames);
   ['solo', 'duo'].forEach(m => { const el = document.getElementById('btn-stream-' + m); if (el) el.classList.toggle('active-state', streamMode === m); });
   const fr = document.getElementById('btn-stream-frames'); if (fr) fr.classList.toggle('active-state', streamFrames);
-  if (streamMode !== 'off' && window.innerWidth >= 1750) {
-    if (!twitchVisible) toggleTwitch();   // le tchat doit être visible en mode stream
-    const iframe = document.getElementById('twitchIframe');
-    if (iframe && !iframe.getAttribute('src')) changeTwitchChannel();
+}
+// Le tchat n'est affiché automatiquement que s'il était masqué ; on ne le retire que si c'est le mode streameur qui l'a affiché.
+let streamAutoShownChat = false, streamChatBusy = false;
+function enterStreamChat() {
+  if (window.innerWidth < 1750) return;
+  if (!twitchVisible) {
+    streamChatBusy = true; toggleTwitch(); streamChatBusy = false;
+    streamAutoShownChat = true;
+  } else {
+    streamAutoShownChat = false;
   }
+  const iframe = document.getElementById('twitchIframe');
+  if (iframe && !iframe.getAttribute('src')) changeTwitchChannel();
+}
+function leaveStreamChat() {
+  if (streamAutoShownChat && twitchVisible) { streamChatBusy = true; toggleTwitch(); streamChatBusy = false; }
+  streamAutoShownChat = false;
 }
 function setStreamMode(m) {
+  const wasOn = streamMode !== 'off';
   streamMode = (streamMode === m) ? 'off' : m;
   localStorage.setItem('ktier_stream_mode', streamMode);
+  if (streamMode !== 'off' && !wasOn) enterStreamChat();
+  if (streamMode === 'off' && wasOn) leaveStreamChat();
   applyStreamMode();
 }
 // --- Sommaire : bouton on/off (menu Affichage) ---
@@ -4213,7 +4240,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMegaMenu(); });
 window.addEventListener('resize', () => { if (window.innerWidth > 820) closeMegaMenu(); });
-window.addEventListener('load', () => setTimeout(() => { applyStreamMode(); applySommaire(); }, 0));
+window.addEventListener('load', () => setTimeout(() => { applyStreamMode(); applySommaire(); if (streamMode !== 'off') enterStreamChat(); }, 0));
 
 let isSyncing = false;
 
@@ -5692,7 +5719,24 @@ document.getElementById('manualAppleLinkInput').addEventListener('blur', autoFil
 
 // Logique commune de finalisation d'une carte (recherche YouTube, sauvegarde,
 // affichage) — utilisée aussi bien par l'ajout manuel que par le lien Apple Music.
+// --- Détecteur de doublons : même artiste + même titre déjà présents dans la tier list ---
+function normSongKey(v) { return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function findDuplicateSong(artist, title) {
+  const a = normSongKey(artist), t = normSongKey(title);
+  if (!a || !t) return null;
+  for (const tier of data.tiers) {
+    if (tier.songs.some(s => normSongKey(s.artist) === a && normSongKey(s.title) === t)) return tier.name;
+  }
+  if (data.pool.some(s => normSongKey(s.artist) === a && normSongKey(s.title) === t)) return 'la réserve';
+  return null;
+}
+function warnDuplicate(artist, title, where) {
+  showToast(`« ${artist} — ${title} » est déjà dans ta tier list (${where}). Création annulée.`, '⚠️');
+}
+
 async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview) {
+  const dupWhere = findDuplicateSong(mainArtist, displayTitle);
+  if (dupWhere) { warnDuplicate(mainArtist, displayTitle, dupWhere); return null; }
   if (isActiveSessionOutdated()) {
     const warnKey = (currentTierlistId || 'local') + '|' + data.activeSessionId;
     if (outdatedWarnedKey !== warnKey) {
@@ -5740,10 +5784,6 @@ async function addSong(){
   const rawTitle = document.getElementById("titleInput").value.trim();
   if(!rawArtist || !rawTitle) return;
 
-  const btn = document.querySelector('.btn-primary');
-  const originalText = btn.innerText;
-  btn.innerText = "Recherche...";
-
   let mainArtist = rawArtist;
   let displayTitle = rawTitle;
 
@@ -5753,6 +5793,14 @@ async function addSong(){
     mainArtist = rawArtist.substring(0, match.index).trim();
     displayTitle = rawTitle + ` (feat. ${match[2].trim()})`;
   }
+
+  // Doublon ? On prévient et on annule avant toute recherche (aucun appel API).
+  const dupWhere = findDuplicateSong(mainArtist, displayTitle);
+  if (dupWhere) { warnDuplicate(mainArtist, displayTitle, dupWhere); return; }
+
+  const btn = document.querySelector('.btn-primary');
+  const originalText = btn.innerText;
+  btn.innerText = "Recherche...";
 
   let cover = "";
   let previewUrl = null;
