@@ -1409,6 +1409,7 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 
 /* ==== Favoris : liste d'origine ==== */
 .fav-src { display:inline-block; margin-top:3px; padding:1px 8px; border-radius:999px; background:rgba(99,102,241,0.18); color:var(--accent-primary); font-size:10px; font-weight:600; }
+.ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
 </style>
 </head>
 <body class="dark">
@@ -6499,13 +6500,43 @@ if (IS_COARSE) {
 }
 
 // ==========================================
-// AUTOCOMPLÉTION DU TITRE (Apple Music / iTunes Search)
+// AUTOCOMPLÉTION : artistes déjà enregistrés + titres Apple Music (filtrés par artiste)
 // ==========================================
-const AC_MIN_CHARS = 3, AC_DEBOUNCE_MS = 450, AC_TTL_MS = 10 * 60 * 1000, AC_MAX_CACHE = 40, AC_LIMIT = 8, AC_SHOWN = 6;
-const acCache = new Map();          // mémoire éphémère : recherche -> résultats (perdue au rechargement)
-let acTimer = null, acSeq = 0, acAbort = null, acPausedUntil = 0, acItems = [], acIndex = -1, acListEl = null;
+const AC_TTL_MS = 10 * 60 * 1000, AC_MAX_CACHE = 40, AC_SHOWN = 6;
+const acCatalog = new Map();      // artiste (normalisé) -> { t, items }  : mémoire éphémère, perdue au rechargement
+const acTitleOnly = new Map();    // recherche par titre seul (sans artiste) -> { t, items }
+const acPairDone = new Map();     // « artiste|titre » déjà cherché -> date (évite de répéter une recherche vide)
+const acInflight = new Map();     // requêtes en cours : une seule par artiste
+let acMode = 'title', acItems = [], acIndex = -1, acListEl = null;
+let acSeq = 0, acPausedUntil = 0, acTimer = null, acPrefetchTimer = null;
+let acAllCache = null, acAllLoaded = false;
 
-function acKey(artist, title) { return normSongKey(artist) + '|' + normSongKey(title); }
+// « I.O.I » et « IOI » donnent la même clé : on ignore casse, accents, espaces et ponctuation
+const acNorm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+const acKey = (artist, title) => acNorm(artist) + '|' + acNorm(title);
+const acFresh = e => e && (Date.now() - e.t < AC_TTL_MS);
+function acTrim(map) { while (map.size > AC_MAX_CACHE) map.delete(map.keys().next().value); }
+
+// --- artistes déjà présents dans tes saves ---
+function acSavedArtists() {
+  const counts = new Map();
+  const add = s => {
+    const name = String((s && s.artist) || '').trim(); if (!name) return;
+    const k = acNorm(name); if (!k) return;
+    let e = counts.get(k); if (!e) { e = { names: new Map(), total: 0 }; counts.set(k, e); }
+    e.names.set(name, (e.names.get(name) || 0) + 1); e.total++;
+  };
+  [...data.pool, ...data.tiers.flatMap(t => t.songs)].forEach(add);
+  if (acAllCache) acAllCache.forEach(l => { if (l.id === currentTierlistId) return; [...l.data.pool, ...l.data.tiers.flatMap(t => t.songs)].forEach(add); });
+  return [...counts.entries()].map(([k, e]) => ({ key: k, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], count: e.total }));
+}
+async function acLoadAllLists() {
+  if (acAllLoaded || !statsCanAll()) return;
+  acAllLoaded = true;
+  try { const l = await loadAllTierlistsFull(); if (l) acAllCache = l; } catch (e) {}
+}
+
+// --- liste déroulante ---
 function acEnsureEl() {
   if (acListEl) return acListEl;
   acListEl = document.createElement('div');
@@ -6514,83 +6545,217 @@ function acEnsureEl() {
   return acListEl;
 }
 function acHide() { if (acListEl) acListEl.style.display = 'none'; acItems = []; acIndex = -1; }
-function acPosition() {
-  const input = document.getElementById('titleInput');
-  const r = input.getBoundingClientRect();
+function acPosition(anchorId) {
+  const r = document.getElementById(anchorId).getBoundingClientRect();
   const w = Math.min(Math.max(r.width, 320), window.innerWidth - 16);
   const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
   acListEl.style.left = left + 'px'; acListEl.style.top = (r.bottom + 8) + 'px'; acListEl.style.width = w + 'px';
 }
-function acRender() {
+function acRender(anchorId) {
   const el = acEnsureEl();
-  el.innerHTML = acItems.map((it, i) => `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPick(${i}, event)">
-      <div class="ac-cover" style="${it.thumb ? `background-image:url(${it.thumb})` : ''}"></div>
-      <div class="ac-text"><div class="ac-title">${esc(it.title)}</div><div class="ac-sub">${esc(it.artist)}${it.album ? ' · ' + esc(it.album) : ''}</div></div>
-    </div>`).join('');
-  acPosition();
+  el.innerHTML = acItems.map((it, i) => it.kind === 'artist'
+    ? `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPickArtist(${i}, event)">
+        <div class="ac-cover ac-initial">${esc(it.name.charAt(0).toUpperCase())}</div>
+        <div class="ac-text"><div class="ac-title">${esc(it.name)}</div><div class="ac-sub">${it.count} titre${it.count > 1 ? 's' : ''} enregistré${it.count > 1 ? 's' : ''}</div></div>
+      </div>`
+    : `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPick(${i}, event)">
+        <div class="ac-cover" style="${it.thumb ? `background-image:url(${it.thumb})` : ''}"></div>
+        <div class="ac-text"><div class="ac-title">${esc(it.title)}</div><div class="ac-sub">${esc(it.artist)}${it.album ? ' · ' + esc(it.album) : ''}</div></div>
+      </div>`).join('');
+  acPosition(anchorId);
   el.style.display = 'block';
 }
-async function acFetch(artist, title) {
-  const key = acKey(artist, title);
-  const hit = acCache.get(key);
-  if (hit && Date.now() - hit.t < AC_TTL_MS) { acCache.delete(key); acCache.set(key, hit); return hit.items; }   // déjà demandé : aucune nouvelle requête
-  if (Date.now() < acPausedUntil) return null;                                                                // pause silencieuse (limite atteinte)
-  if (acAbort) acAbort.abort();
-  acAbort = new AbortController();
+
+// --- requêtes Apple Music ---
+function acMapResults(results) {
+  const seen = new Set(), items = [];
+  results.forEach(r => {
+    if (!r.trackName || !r.artistName) return;
+    const it = {
+      artist: cleanText(r.artistName, 120).trim(), title: cleanText(r.trackName, 160).trim(), album: cleanText(r.collectionName || '', 80).trim(),
+      cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), thumb: safeUrl(r.artworkUrl60 || r.artworkUrl100 || ''), previewUrl: safeUrl(r.previewUrl) || null
+    };
+    const k = acKey(it.artist, it.title);
+    if (seen.has(k)) return;
+    seen.add(k); items.push(it);
+  });
+  return items;
+}
+async function acSearch({ term, attribute, limit }) {
+  if (Date.now() < acPausedUntil) return null;
+  const q = new URLSearchParams({ term: String(term).toLowerCase(), entity: 'song', limit: String(limit) });
+  if (attribute) q.set('attribute', attribute);
   try {
-    const term = (artist + ' ' + title).trim().toLowerCase();
-    const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=${AC_LIMIT}`, { signal: acAbort.signal });
+    const res = await fetch('https://itunes.apple.com/search?' + q.toString());
     if (res.status === 403 || res.status === 429) { acPausedUntil = Date.now() + 60000; return null; }
     if (!res.ok) return null;
     const json = await res.json();
-    const seen = new Set();
-    const items = [];
-    (json.results || []).forEach(r => {
-      if (!r.trackName || !r.artistName) return;
-      const it = {
-        artist: cleanText(r.artistName, 120).trim(), title: cleanText(r.trackName, 160).trim(), album: cleanText(r.collectionName || '', 80).trim(),
-        cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), thumb: safeUrl(r.artworkUrl60 || r.artworkUrl100 || ''), previewUrl: safeUrl(r.previewUrl) || null
-      };
-      const k = acKey(it.artist, it.title);
-      if (seen.has(k)) return;
-      seen.add(k); items.push(it);
-    });
-    acCache.set(key, { t: Date.now(), items });
-    if (acCache.size > AC_MAX_CACHE) acCache.delete(acCache.keys().next().value);
-    return items;
+    return acMapResults(json.results || []);
   } catch (e) {
-    if (e && e.name === 'AbortError') return undefined;
-    acPausedUntil = Date.now() + 60000;   // blocage ou réseau : l'autocomplétion se met en pause, l'ajout manuel continue
+    acPausedUntil = Date.now() + 60000;     // blocage ou réseau : l'autocomplétion se met en pause, l'ajout manuel continue
     return null;
   }
 }
-async function acRun() {
-  const artist = document.getElementById('artistInput').value.trim();
-  const title = document.getElementById('titleInput').value.trim();
-  if (title.length < AC_MIN_CHARS) { acHide(); return; }
+// Catalogue d'un artiste : UNE requête, ensuite tout se filtre sur place pendant que tu tapes le titre
+function acLoadCatalog(artistRaw) {
+  const key = acNorm(artistRaw);
+  if (!key) return Promise.resolve(null);
+  const hit = acCatalog.get(key);
+  if (acFresh(hit)) return Promise.resolve(hit);
+  if (acInflight.has(key)) return acInflight.get(key);
+  const p = (async () => {
+    const raw = String(artistRaw).trim();
+    const variants = [raw];
+    if (/^[A-Za-z0-9]{2,6}$/.test(raw)) { variants.push(raw.split('').join('.')); variants.push(raw.split('').join(' ')); }   // IOI -> I.O.I / I O I
+    let found = [];
+    for (const v of [...new Set(variants)]) {
+      const res = await acSearch({ term: v, attribute: 'artistTerm', limit: 200 });
+      if (res === null) return null;
+      found = res.filter(it => acNorm(it.artist).includes(key));
+      if (found.length) break;
+    }
+    const entry = { t: Date.now(), items: found };
+    acCatalog.set(key, entry); acTrim(acCatalog);
+    return entry;
+  })();
+  acInflight.set(key, p);
+  p.finally(() => acInflight.delete(key));
+  return p;
+}
+
+// --- résultats locaux : artiste ET début de titre ---
+function acRank(items, artistRaw, titleRaw) {
+  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  if (!t) return [];
+  const scored = [];
+  items.forEach((it, idx) => {
+    if (a && !acNorm(it.artist).includes(a)) return;
+    const nt = acNorm(it.title);
+    if (!nt.includes(t)) return;
+    let score = 2;
+    if (nt.startsWith(t)) score = 0;
+    else if (String(it.title).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).some(w => acNorm(w).startsWith(t))) score = 1;
+    scored.push({ it, score, idx });
+  });
+  scored.sort((x, y) => (x.score - y.score) || (x.idx - y.idx));
+  return scored.map(x => x.it);
+}
+function acLocalResults() {
+  const artistRaw = document.getElementById('artistInput').value, titleRaw = document.getElementById('titleInput').value;
+  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  if (!t) return [];
+  let items = null;
+  if (a) {
+    const cat = acCatalog.get(a);
+    if (cat) items = cat.items;
+    else for (const [k, v] of acCatalog) { if (k.includes(a) || a.includes(k)) { items = v.items; break; } }
+  } else {
+    const hit = acTitleOnly.get(t);
+    if (hit) items = hit.items;
+  }
+  if (!items) return null;            // rien en mémoire pour l'instant
+  return acRank(items, artistRaw, titleRaw);
+}
+function acShowTitleResults(list) {
+  if (!list || list.length === 0) { acHide(); return; }
+  acMode = 'title'; acItems = list.slice(0, AC_SHOWN); acIndex = -1;
+  acRender('titleInput');
+}
+
+async function acNetworkFor() {
+  const artistRaw = document.getElementById('artistInput').value.trim();
+  const titleRaw = document.getElementById('titleInput').value.trim();
+  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  if (!t) return;
   const seq = ++acSeq;
-  const items = await acFetch(artist, title);
-  if (seq !== acSeq || items === undefined) return;
-  if (!items || items.length === 0) { acHide(); return; }
-  const a = normSongKey(artist);
-  const ranked = a ? [...items].sort((x, y) => (normSongKey(y.artist).includes(a) ? 1 : 0) - (normSongKey(x.artist).includes(a) ? 1 : 0)) : items;
-  acItems = ranked.slice(0, AC_SHOWN); acIndex = -1;
-  acRender();
+  if (a) {
+    await acLoadCatalog(artistRaw);
+    if (seq !== acSeq) return;
+    let local = acLocalResults();
+    if ((!local || local.length === 0) && t.length >= 2) {
+      // titre absent du catalogue (artiste très prolifique ?) : recherche ciblée artiste + titre, fusionnée au catalogue
+      const pk = a + '|' + t;
+      if (!acFresh({ t: acPairDone.get(pk) || 0 })) {
+        acPairDone.set(pk, Date.now()); acTrim(acPairDone);
+        const res = await acSearch({ term: artistRaw + ' ' + titleRaw, limit: 25 });
+        if (seq !== acSeq) return;
+        if (res && res.length) {
+          const entry = acCatalog.get(a) || { t: Date.now(), items: [] };
+          const known = new Set(entry.items.map(it => acKey(it.artist, it.title)));
+          res.filter(it => acNorm(it.artist).includes(a)).forEach(it => { const k = acKey(it.artist, it.title); if (!known.has(k)) { known.add(k); entry.items.push(it); } });
+          acCatalog.set(a, entry);
+        }
+      }
+      local = acLocalResults();
+    }
+    acShowTitleResults(local);
+  } else {
+    if (t.length < 3) return;            // sans artiste, on attend 3 lettres pour ne pas multiplier les requêtes
+    const hit = acTitleOnly.get(t);
+    let items = acFresh(hit) ? hit.items : null;
+    if (!items) {
+      const res = await acSearch({ term: titleRaw, limit: 8 });
+      if (seq !== acSeq) return;
+      if (!res) { acHide(); return; }
+      acTitleOnly.set(t, { t: Date.now(), items: res }); acTrim(acTitleOnly);
+      items = res;
+    }
+    acShowTitleResults(acRank(items, '', titleRaw));
+  }
 }
-function acSchedule() {
+function acOnTitleInput() {
   clearTimeout(acTimer);
-  const title = document.getElementById('titleInput').value.trim();
-  if (title.length < AC_MIN_CHARS) { acSeq++; acHide(); return; }
-  acTimer = setTimeout(acRun, AC_DEBOUNCE_MS);
+  const t = acNorm(document.getElementById('titleInput').value);
+  if (!t) { acSeq++; acHide(); return; }
+  const local = acLocalResults();
+  if (local && local.length) { acSeq++; acShowTitleResults(local); return; }   // instantané : aucune requête
+  acTimer = setTimeout(acNetworkFor, local === null ? 120 : 300);
 }
-async function acPick(i, ev) {
+function acPrefetch() {
+  clearTimeout(acPrefetchTimer);
+  const artistRaw = document.getElementById('artistInput').value.trim();
+  if (acNorm(artistRaw).length < 2) return;
+  acPrefetchTimer = setTimeout(() => acLoadCatalog(artistRaw), 500);
+}
+
+// --- artistes enregistrés ---
+function acOnArtistInput() {
+  const typed = document.getElementById('artistInput').value.trim();
+  const k = acNorm(typed);
+  acPrefetch();
+  if (!k) { acSeq++; acHide(); return; }
+  let list = acSavedArtists().filter(a => a.key.includes(k) && a.name !== typed);
+  list.sort((x, y) => ((y.key.startsWith(k) ? 1 : 0) - (x.key.startsWith(k) ? 1 : 0)) || (y.count - x.count) || x.name.localeCompare(y.name));
+  list = list.slice(0, AC_SHOWN);
+  if (!list.length) { acHide(); return; }
+  acMode = 'artist'; acItems = list.map(a => ({ kind: 'artist', name: a.name, count: a.count })); acIndex = -1;
+  acRender('artistInput');
+}
+function acPickArtist(i, ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   const it = acItems[i];
   if (!it) return;
+  const input = document.getElementById('artistInput');
+  input.value = it.name;
+  acHide();
+  acPrefetch();
+  const title = document.getElementById('titleInput');
+  title.focus();
+  if (title.value.trim()) acOnTitleInput();
+}
+
+// --- choix d'un titre : la carte est créée avec les infos déjà reçues ---
+async function acPick(i, ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const it = acItems[i];
+  if (!it || it.kind === 'artist') return;
   acHide(); clearTimeout(acTimer); acSeq++;
   const typed = document.getElementById('artistInput').value.trim();
-  const t = normSongKey(typed), a = normSongKey(it.artist);
-  const artist = (t && a.includes(t)) ? typed : it.artist;      // on garde ta graphie de l'artiste si elle correspond
+  const kt = acNorm(typed), ka = acNorm(it.artist);
+  let artist = it.artist;
+  const saved = acSavedArtists().find(s => s.key === ka);
+  if (saved) artist = saved.name;                               // ta graphie déjà utilisée dans tes saves
+  else if (kt && ka.includes(kt) && ka !== kt) artist = typed;  // featuring : on garde l'artiste principal tapé
   const dup = findDuplicateSong(artist, it.title);
   if (dup) { warnDuplicate(artist, it.title, dup); return; }
   const btn = document.querySelector('.btn-primary');
@@ -6601,20 +6766,27 @@ async function acPick(i, ev) {
   if (btn) btn.innerText = original;
   if (created) { document.getElementById('artistInput').value = ''; document.getElementById('titleInput').value = ''; }
 }
+
 (function initAutocomplete() {
-  const input = document.getElementById('titleInput');
-  input.setAttribute('autocomplete', 'off');
-  input.addEventListener('input', acSchedule);
-  input.addEventListener('keydown', e => {
-    if (!acListEl || acListEl.style.display === 'none' || acItems.length === 0) return;
-    if (e.key === 'ArrowDown') { e.preventDefault(); acIndex = (acIndex + 1) % acItems.length; acRender(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); acIndex = (acIndex - 1 + acItems.length) % acItems.length; acRender(); }
-    else if (e.key === 'Enter' && acIndex >= 0) { e.preventDefault(); acPick(acIndex); }
+  const artistInput = document.getElementById('artistInput'), titleInput = document.getElementById('titleInput');
+  artistInput.setAttribute('autocomplete', 'off'); titleInput.setAttribute('autocomplete', 'off');
+  artistInput.addEventListener('input', acOnArtistInput);
+  artistInput.addEventListener('focus', () => { acLoadAllLists(); if (artistInput.value.trim()) acOnArtistInput(); });
+  titleInput.addEventListener('input', acOnTitleInput);
+  titleInput.addEventListener('focus', () => { acPrefetch(); if (titleInput.value.trim()) acOnTitleInput(); });
+  const keys = (mode) => e => {
+    if (!acListEl || acListEl.style.display === 'none' || acItems.length === 0 || acMode !== mode) return;
+    const anchor = mode === 'artist' ? 'artistInput' : 'titleInput';
+    if (e.key === 'ArrowDown') { e.preventDefault(); acIndex = (acIndex + 1) % acItems.length; acRender(anchor); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); acIndex = (acIndex - 1 + acItems.length) % acItems.length; acRender(anchor); }
+    else if (e.key === 'Enter' && acIndex >= 0) { e.preventDefault(); mode === 'artist' ? acPickArtist(acIndex) : acPick(acIndex); }
     else if (e.key === 'Escape') { acHide(); }
-  });
-  document.addEventListener('pointerdown', e => { if (acListEl && !e.target.closest('#acList') && e.target.id !== 'titleInput') acHide(); });
-  window.addEventListener('resize', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(); });
-  window.addEventListener('scroll', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(); }, { passive: true });
+  };
+  artistInput.addEventListener('keydown', keys('artist'));
+  titleInput.addEventListener('keydown', keys('title'));
+  document.addEventListener('pointerdown', e => { if (acListEl && !e.target.closest('#acList') && e.target.id !== 'titleInput' && e.target.id !== 'artistInput') acHide(); });
+  window.addEventListener('resize', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(acMode === 'artist' ? 'artistInput' : 'titleInput'); });
+  window.addEventListener('scroll', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(acMode === 'artist' ? 'artistInput' : 'titleInput'); }, { passive: true });
 })();
 
 updateHeaderHeight(); // Initialisation de la hauteur du header au chargement
