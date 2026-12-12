@@ -1410,6 +1410,46 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 /* ==== Favoris : liste d'origine ==== */
 .fav-src { display:inline-block; margin-top:3px; padding:1px 8px; border-radius:999px; background:rgba(99,102,241,0.18); color:var(--accent-primary); font-size:10px; font-weight:600; }
 .ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
+/* ==== Performance : liseré léger (sans masque), cartes indépendantes ==== */
+.card { content-visibility:visible; contain:layout paint style; box-shadow:0 0 0 1px rgba(0,0,0,0.35); }
+.card::before { display:none !important; }
+.card::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:30; box-shadow:inset 2px 2px 0 rgba(255,255,255,0.62), inset -2px -2px 0 rgba(236,72,153,0.5); }
+.card:hover::after { box-shadow:inset 2px 2px 0 #fff, inset -2px -2px 0 #ec4899; }
+.card.selected::after { box-shadow:inset 2px 2px 0 #c7d2fe, inset -2px -2px 0 #6366f1; }
+.card.is-favorite { box-shadow:0 0 14px rgba(236,72,153,0.6); }
+.card.is-favorite::after { box-shadow:inset 2px 2px 0 #fff, inset -2px -2px 0 #ec4899; }
+.card.is-uncertain { box-shadow:0 0 14px rgba(245,158,11,0.6); }
+.card.is-uncertain::after { box-shadow:inset 2px 2px 0 #fef3c7, inset -2px -2px 0 #f59e0b; }
+#tiers .card:hover:not(.dragging) { box-shadow:0 0 16px rgba(99,102,241,0.6); }
+#tiers .card.is-favorite:hover:not(.dragging) { box-shadow:0 0 18px rgba(236,72,153,0.75); }
+body.touch-dragging .placeholder { animation:none; }
+
+/* ==== Autocomplétion : avatars d'artistes ==== */
+.ac-avatar { width:42px; height:42px; border-radius:14px; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; background:linear-gradient(135deg,#6366f1,#ec4899) center/cover; box-shadow:0 0 0 2px rgba(255,255,255,0.14), 0 4px 10px rgba(0,0,0,0.3); }
+.ac-avatar .ico { width:20px; height:20px; }
+
+/* ==== Catalogue partagé ==== */
+.cat-bar { height:8px; border-radius:99px; background:rgba(128,128,128,0.22); overflow:hidden; margin:14px 0 6px; }
+.cat-bar-fill { height:100%; background:var(--accent-gradient); transition:width 0.3s; }
+.cat-nf { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+.cat-nf span { padding:3px 10px; border-radius:999px; background:rgba(245,158,11,0.16); color:#f59e0b; font-size:12px; }
+.td-marker { position:fixed; left:0; top:0; width:5px; border-radius:3px; background:var(--accent-gradient); box-shadow:0 0 12px rgba(236,72,153,0.75); z-index:4900; pointer-events:none; will-change:transform; }
+
+/* ==== v12 : performances + avatars d'artistes ==== */
+.ac-avatar { width:44px; height:44px; border-radius:50%; position:relative; background:#1f1f2e center/cover; box-shadow:0 0 0 2px var(--bg-color), 0 0 0 3.5px rgba(129,140,248,0.55), 0 6px 14px rgba(0,0,0,0.35); overflow:hidden; }
+.ac-avatar::after { content:''; position:absolute; inset:0; border-radius:50%; background:linear-gradient(150deg, rgba(255,255,255,0.3), rgba(255,255,255,0) 46%); pointer-events:none; }
+.ac-avatar--fallback { background:radial-gradient(circle at 28% 22%, hsl(var(--h) 85% 70%), hsl(calc(var(--h) + 45) 72% 46%) 62%, hsl(calc(var(--h) + 95) 66% 28%)); }
+.ac-avatar--fallback .ico { width:20px; height:20px; opacity:0.92; filter:drop-shadow(0 1px 2px rgba(0,0,0,0.35)); position:relative; z-index:1; }
+.ac-item { gap:13px; }
+/* pendant le glisser tactile : aucune animation sur les cartes, fantôme léger */
+body.touch-dragging .card { transition:none !important; }
+body.touch-dragging #tiers .card:hover:not(.dragging) { transform:none; box-shadow:0 0 0 1px rgba(0,0,0,0.35); }
+.td-ghost { opacity:1 !important; box-shadow:0 8px 16px rgba(0,0,0,0.45), 0 0 0 2px rgba(129,140,248,0.9) !important; }
+/* écran tactile : pas de zoom « survol » collant ni de transitions sur 700 cartes */
+@media (hover: none) {
+  #tiers .card:hover:not(.dragging):not(.selected) { transform:none; }
+  .card { transition:none; }
+}
 </style>
 </head>
 <body class="dark">
@@ -1499,6 +1539,7 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Tier
         </button>
+        <button onclick="openCatalogModal()" title="Alimenter le catalogue partagé avec tes artistes" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Catalogue</button>
       </div>
     </div>
 
@@ -1583,6 +1624,18 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 </div>
 
 <input type="file" id="fileInput" style="display:none" accept=".json" onchange="importJson(this)">
+
+<div id="catalogModal" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-content">
+    <h2>Catalogue partagé</h2>
+    <div class="req-help">Enregistre dans la base partagée les données officielles Apple Music des artistes de tes tier lists (noms, pochettes, extraits). Ensuite, l'autocomplétion de tous les utilisateurs se sert d'abord de cette base et n'interroge Apple que pour les artistes inconnus. Seuls les noms trouvés chez Apple sont enregistrés, jamais ta saisie.</div>
+    <div class="modal-body-scroll" id="catalogBody"></div>
+    <div style="margin-top:15px; display:flex; justify-content:space-between; gap:10px;">
+      <button class="btn-primary" id="catalogStartBtn" onclick="catImpStartPause()">Lancer</button>
+      <button onclick="closeAllModals()">Fermer</button>
+    </div>
+  </div>
+</div>
 
 <div id="requestsModal" class="modal-overlay" onclick="closeModal(event)">
   <div class="modal-content">
@@ -2036,6 +2089,7 @@ const ICON = {
   login: _svg('<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/>'),
   plusCircle: _svg('<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>'),
   filter: _svg('<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>'),
+  mic: _svg('<path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>'),
   swap: _svg('<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'),
   up: _svg('<polyline points="6 15 12 9 18 15"/>'),
   down: _svg('<polyline points="6 9 12 15 18 9"/>'),
@@ -4106,6 +4160,7 @@ async function lookupItunesRequest(query) {
     const json = await res.json();
     if (json.results && json.results.length > 0) {
       const r = json.results[0];
+      catSaveItems(acMapResults([r]));
       return {
         artist: cleanText(r.artistName, 120).trim(), title: cleanText(r.trackName, 160).trim(),
         cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), previewUrl: safeUrl(r.previewUrl) || null
@@ -4334,6 +4389,7 @@ function load(){
 }
 
 function save(){
+  window.__acSaved = null;   // les artistes proposés par l'autocomplétion sont recalculés au prochain besoin
   localStorage.setItem("tierData", JSON.stringify(data));
   scheduleCloudSync();
 }
@@ -4601,6 +4657,7 @@ function toggleFavorite(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-favorite", s.favorite);
+      ensureCardBadges(card, s);
       const favBtn = card.querySelector('.btn-fav-pos');
       if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? ICON.heartFill : ICON.heart; }
     }
@@ -4614,6 +4671,7 @@ function toggleUncertain(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-uncertain", s.uncertain);
+      ensureCardBadges(card, s);
       const btn = card.querySelector('.btn-uncertain-pos');
       if(btn) btn.classList.toggle("active-uncertain", s.uncertain);
     }
@@ -5639,6 +5697,7 @@ function moveTierDown(id) {
 }
 
 function render(){
+  if (coverIO) coverIO.disconnect();   // les anciennes cartes sont jetées : on cesse de les observer
   const tiersDiv = document.getElementById("tiers");
   tiersDiv.innerHTML = "";
   const sommaireList = document.getElementById("sommaireList");
@@ -5745,6 +5804,28 @@ function adjustColor(color, amount) {
   return '#' + color.replace(/^#/, '').replace(/../g, c => ('0'+Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)).substr(-2));
 }
 
+// ---- Allègement du rendu : pochettes chargées à la demande, badges et boutons d'édition créés seulement quand ils servent ----
+const FAV_BADGE_HTML = `<div class="fav-badge">${ICON.heartFill}</div>`;
+const UNCERTAIN_BADGE_HTML = `<div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>`;
+let coverIO = null;
+function lazyCover(card) {
+  if (!('IntersectionObserver' in window)) { card.style.backgroundImage = `url(${card.dataset.bg})`; delete card.dataset.bg; return; }
+  if (!coverIO) coverIO = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const c = e.target; coverIO.unobserve(c);
+      const u = c.dataset.bg; delete c.dataset.bg;
+      if (u && !c.style.backgroundImage) c.style.backgroundImage = `url(${u})`;
+    });
+  }, { rootMargin: '900px 0px' });
+  coverIO.observe(card);
+}
+function ensureCardBadges(card, song) {
+  if (!card || !song) return;
+  if (song.favorite && !card.querySelector('.fav-badge')) card.insertAdjacentHTML('afterbegin', FAV_BADGE_HTML);
+  if (song.uncertain && !card.querySelector('.uncertain-badge')) card.insertAdjacentHTML('afterbegin', UNCERTAIN_BADGE_HTML);
+}
+
 function createCard(song){
   const card = document.createElement("div");
   card.className = "card";
@@ -5753,7 +5834,8 @@ function createCard(song){
   if(song.uncertain) card.classList.add("is-uncertain");
   if(selectedIds.has(song.id)) card.classList.add("selected");
   card.draggable = !IS_COARSE;   // sur écran tactile : glisser-déposer géré par le moteur tactile
-  card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
+  const bgUrl = safeUrl(song.cover);
+  if (bgUrl) { card.dataset.bg = bgUrl; lazyCover(card); }   // la pochette ne se charge que près de l'écran
 
   card.onclick = (e) => {
     if(e.target.closest('.card-play-btn') || e.target.closest('.card-tools')) return;
@@ -5825,19 +5907,18 @@ function createCard(song){
   }
 
   card.innerHTML = `
-    <div class="fav-badge">${ICON.heartFill}</div>
-    <div class="uncertain-badge"><svg viewBox="0 0 24 24"><polygon points="12,2 18,9.5 6,9.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/><polygon points="12,22 18,14.5 6,14.5" fill="#f59e0b" stroke="rgba(0,0,0,0.35)" stroke-width="0.5"/></svg></div>
+    ${song.favorite ? FAV_BADGE_HTML : ''}${song.uncertain ? UNCERTAIN_BADGE_HTML : ''}
     <div class="card-overlay">
       <strong>${esc(song.artist)}</strong>
       <span>${esc(song.title)}</span>
       ${song.chatRating ? `<span style="color:#bfdbfe; font-size:11px; margin-top:2px;">Chat: ${song.chatRating}/10</span>` : ''}
     </div>
-    <div class="card-tools">
+    ${editMode ? `<div class="card-tools">
       <button class="btn-edit-pos" onclick="event.stopPropagation(); editSong('${song.id}')" title="Éditer">${ICON.edit}</button>
       <button class="btn-fav-pos ${song.favorite ? 'active-fav' : ''}" onclick="event.stopPropagation(); toggleFavorite('${song.id}')" title="Favoris">${song.favorite ? ICON.heartFill : ICON.heart}</button>
       <button class="btn-uncertain-pos ${song.uncertain ? 'active-uncertain' : ''}" onclick="event.stopPropagation(); toggleUncertain('${song.id}')" title="Placement incertain (pourrait bouger)">${ICON.updown}</button>
       <button class="btn-del-pos" onclick="event.stopPropagation(); removeSong('${song.id}'); document.getElementById('card-${song.id}').remove(); updateCounters(); save();" title="Supprimer" style="background:#ef4444; border:none;">${ICON.x}</button>
-    </div>
+    </div>` : ''}
   `;
 
   card.appendChild(playBtn);
@@ -6063,6 +6144,7 @@ async function lookupItunesSong(artist, title) {
     const json = await res.json();
     if (json.results && json.results.length > 0) {
       const r = json.results[0];
+      catSaveItems(acMapResults([r]));
       return { found: true, cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), previewUrl: safeUrl(r.previewUrl) || null };
     }
   } catch (e) { console.warn('Erreur recherche API:', e); }
@@ -6211,7 +6293,7 @@ function warnDuplicate(artist, title, where) {
   showToast(`« ${artist} — ${title} » est déjà dans ta tier list (${where}). Création annulée.`, '⚠️');
 }
 
-async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview) {
+async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview, knownYoutube) {
   const dupWhere = findDuplicateSong(mainArtist, displayTitle);
   if (dupWhere) { warnDuplicate(mainArtist, displayTitle, dupWhere); return null; }
   if (isActiveSessionOutdated()) {
@@ -6230,7 +6312,7 @@ async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, h
   if (!cover) cover = `https://ui-avatars.com/api/?name=${encodeURIComponent(mainArtist)}&background=random&color=fff&size=300&font-size=0.33`;
 
   const youtubeFallback = `https://www.youtube.com/results?search_query=${encodeURIComponent(mainArtist + " " + displayTitle + " official mv")}`;
-  const youtubeUrl = (await findYoutubeVideoUrl(`${mainArtist} ${displayTitle} Official MV`)) || youtubeFallback;
+  const youtubeUrl = knownYoutube || (await findYoutubeVideoUrl(`${mainArtist} ${displayTitle} Official MV`)) || youtubeFallback;
 
   const sessionId = getCurrentSessionId();
   const newSong = {
@@ -6282,12 +6364,14 @@ async function addSong(){
   let cover = "";
   let previewUrl = null;
   let hasPreview = true;
+  let itunesHit = null;
 
   try {
     const appleQuery = (mainArtist + " " + displayTitle).toLowerCase();
     const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(appleQuery)}&entity=song&limit=1`);
     const json = await res.json();
     if(json.results && json.results.length > 0) {
+      itunesHit = json.results[0];
       cover = json.results[0].artworkUrl100?.replace("100x100", "300x300") || "";
       previewUrl = json.results[0].previewUrl || null;
       hasPreview = !!previewUrl;
@@ -6301,6 +6385,10 @@ async function addSong(){
   const createdSong = await finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, hasPreview);
   btn.innerText = originalText;
   if (!createdSong) return;
+  if (itunesHit) {   // nom officiel trouvé par Apple : on l'ajoute au catalogue partagé
+    const mapped = acMapResults([itunesHit]);
+    if (mapped.length) { catSaveItems(mapped); if (/watch\?v=/.test(createdSong.youtubeUrl || '')) catSetYoutube(mapped[0].aKey, mapped[0].tKey, createdSong.youtubeUrl); }
+  }
 
   document.getElementById("artistInput").value = "";
   document.getElementById("titleInput").value = "";
@@ -6367,20 +6455,29 @@ document.addEventListener("dragend", () => {
 // ==========================================
 let tdTimer = null, tdActive = false, tdCard = null, tdGhost = null, tdStart = { x: 0, y: 0 }, tdLast = { x: 0, y: 0 };
 let tdOff = { x: 70, y: 70 }, tdScrollSpeed = 0, tdRAF = null, tdLastSnap = 0;
-const TD_HOLD_MS = 350, TD_MOVE_TOL = 10;
+let tdContainers = [], tdHeaderH = 120, tdMoveRAF = null;
+const TD_HOLD_MS = 260, TD_MOVE_TOL = 10;
 
-function tdPlace(container) {
-  if (!placeholder) {
-    placeholder = document.createElement('div');
-    placeholder.className = 'placeholder';
-    if (compactMode) placeholder.style.height = '70px';
-  }
-  const before = getInsertionPoint(tdLast.x, tdLast.y);
-  if (before === null) {
-    if (placeholder.parentNode !== container || placeholder.nextSibling !== null) container.appendChild(placeholder);
-  } else if (placeholder.parentNode !== container || placeholder.nextSibling !== before) {
-    container.insertBefore(placeholder, before);
-  }
+let tdMarker = null, tdTarget = null, tdBefore = null, tdMarkKey = null, tdSnapY = 0;
+function tdCapture(container) { captureSnapshot(container); tdSnapY = window.scrollY; }
+// Pendant le glisser, un trait lumineux montre où la carte sera posée : la page n'est pas remise en page à chaque mouvement.
+// Les positions mesurées restent valables pendant le défilement : on déplace seulement le point du doigt (pool fixe : pas de décalage)
+function tdScrollDelta() { return (snapshotContainer && snapshotContainer.closest('.pool-container')) ? 0 : (window.scrollY - tdSnapY); }
+function tdMarkerPlace(container) {
+  const before = getInsertionPoint(tdLast.x, tdLast.y + tdScrollDelta());
+  tdTarget = container; tdBefore = before;
+  if (!tdMarker) return;
+  let x, y, h;
+  if (before) { const sn = cardSnapshot.find(c => c.el === before); if (sn) { x = sn.left - 7; y = sn.top; h = sn.height; } }
+  else if (cardSnapshot.length) { const sn = cardSnapshot[cardSnapshot.length - 1]; x = sn.right + 2; y = sn.top; h = sn.height; }
+  if (x === undefined) { const r = container.getBoundingClientRect(); x = r.left + 8; y = r.top + 8; h = 140; }
+  y -= tdScrollDelta();
+  const k = Math.round(x) + '|' + Math.round(y) + '|' + Math.round(h);
+  if (k === tdMarkKey) return;
+  tdMarkKey = k;
+  tdMarker.style.height = h + 'px';
+  tdMarker.style.transform = `translate(${x}px, ${y}px)`;
+  tdMarker.style.display = 'block';
 }
 function tdGhostMove() {
   if (tdGhost) tdGhost.style.transform = `translate(${tdLast.x - tdOff.x}px, ${tdLast.y - tdOff.y}px) scale(1.06) rotate(2deg)`;
@@ -6396,14 +6493,11 @@ function tdBegin() {
     selectedIds.add(id); card.classList.add('selected');
   }
   draggedId = id; tdActive = true;
-  document.body.classList.add('is-dragging', 'touch-dragging');
-  if (!placeholder) {
-    placeholder = document.createElement('div');
-    placeholder.className = 'placeholder';
-    if (compactMode) placeholder.style.height = '70px';
-  }
+  document.body.classList.add('touch-dragging');
   const rect = card.getBoundingClientRect();
-  card.parentNode.insertBefore(placeholder, card);
+  tdMarker = document.createElement('div');
+  tdMarker.className = 'td-marker'; tdMarker.style.display = 'none';
+  document.body.appendChild(tdMarker);
   tdGhost = card.cloneNode(true);
   tdGhost.removeAttribute('id'); tdGhost.classList.remove('dragging', 'selected'); tdGhost.classList.add('td-ghost');
   tdGhost.style.width = rect.width + 'px'; tdGhost.style.height = rect.height + 'px';
@@ -6412,46 +6506,67 @@ function tdBegin() {
   selectedIds.forEach(sid => { const c = document.getElementById(`card-${sid}`); if (c) c.classList.add('dragging'); });
   const container = card.closest('.cards, .pool');
   snapshotContainer = null;
-  if (container) captureSnapshot(container);
+  if (container) tdCapture(container);
+  tdHeaderH = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 70) + 50;
+  tdCacheContainers();
   tdOff = { x: tdStart.x - rect.left, y: tdStart.y - rect.top };
   tdLast = { x: tdStart.x, y: tdStart.y };
   tdGhostMove();
+  if (container) tdMarkerPlace(container);
   if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+}
+// Les zones de dépôt sont mesurées une fois (au lieu de interroger la page à chaque mouvement du doigt)
+function tdCacheContainers() {
+  const sx = window.scrollX, sy = window.scrollY;
+  tdContainers = [...document.querySelectorAll('#tiers .cards, .pool')].map(el => {
+    const r = el.getBoundingClientRect();
+    const fixed = !!el.closest('.pool-container');
+    return { el, fixed, l: r.left + (fixed ? 0 : sx), r: r.right + (fixed ? 0 : sx), t: r.top + (fixed ? 0 : sy), b: r.bottom + (fixed ? 0 : sy) };
+  }).sort((a, b) => (b.fixed ? 1 : 0) - (a.fixed ? 1 : 0));
+}
+function tdContainerAt(x, y) {
+  const sx = window.scrollX, sy = window.scrollY;
+  for (const c of tdContainers) {
+    const X = c.fixed ? x : x + sx, Y = c.fixed ? y : y + sy;
+    if (X >= c.l && X <= c.r && Y >= c.t - 16 && Y <= c.b + 16) return c.el;
+  }
+  return null;
 }
 function tdMove(t) {
   tdLast = { x: t.clientX, y: t.clientY };
-  tdGhostMove();
-  const el = document.elementFromPoint(t.clientX, t.clientY);
-  const container = el && el.closest ? el.closest('.cards, .pool') : null;
+  tdGhostMove();                                           // la carte suit le doigt immédiatement
+  if (!tdMoveRAF) tdMoveRAF = requestAnimationFrame(tdProcessMove);   // le reste : au plus une fois par image
+}
+function tdProcessMove() {
+  tdMoveRAF = null;
+  if (!tdActive) return;
+  const container = tdContainerAt(tdLast.x, tdLast.y);
   if (container) {
-    if (snapshotContainer !== container) captureSnapshot(container);
-    tdPlace(container);
+    if (snapshotContainer !== container) tdCapture(container);
+    tdMarkerPlace(container);
   }
-  const hh = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 70) + 50;
   const bottomEdge = window.innerHeight - 90;
   let speed = 0;
-  if (t.clientY < hh) speed = -Math.min(18, 4 + (hh - t.clientY) / 4);
-  else if (t.clientY > bottomEdge && !(container && container.classList.contains('pool'))) speed = Math.min(18, 4 + (t.clientY - bottomEdge) / 4);
+  if (tdLast.y < tdHeaderH) speed = -Math.min(18, 4 + (tdHeaderH - tdLast.y) / 4);
+  else if (tdLast.y > bottomEdge && !(container && container.classList.contains('pool'))) speed = Math.min(18, 4 + (tdLast.y - bottomEdge) / 4);
   tdScrollSpeed = speed;
   if (speed !== 0 && !tdRAF) tdRAF = requestAnimationFrame(tdAutoScroll);
 }
 function tdAutoScroll() {
   if (!tdActive || tdScrollSpeed === 0) { tdRAF = null; return; }
   window.scrollBy(0, tdScrollSpeed);
-  const now = performance.now();
-  if (now - tdLastSnap > 110) {   // les positions des cartes ont changé avec le défilement : on les recalcule
-    tdLastSnap = now;
-    const el = document.elementFromPoint(tdLast.x, tdLast.y);
-    const c = el && el.closest ? el.closest('.cards, .pool') : null;
-    if (c) { captureSnapshot(c); tdPlace(c); }
-  }
+  const c = tdContainerAt(tdLast.x, tdLast.y);   // aucune re-mesure de la page : seulement un calcul léger par image
+  if (c) { if (snapshotContainer !== c) tdCapture(c); tdMarkerPlace(c); }
   tdRAF = requestAnimationFrame(tdAutoScroll);
 }
 function tdCleanup() {
   tdActive = false; tdCard = null; tdScrollSpeed = 0;
   if (tdRAF) { cancelAnimationFrame(tdRAF); tdRAF = null; }
+  if (tdMoveRAF) { cancelAnimationFrame(tdMoveRAF); tdMoveRAF = null; }
   if (tdGhost) { tdGhost.remove(); tdGhost = null; }
-  document.body.classList.remove('is-dragging', 'touch-dragging');
+  document.body.classList.remove('touch-dragging');
+  if (tdMarker) { tdMarker.remove(); tdMarker = null; }
+  tdTarget = null; tdBefore = null; tdMarkKey = null;
   selectedIds.forEach(sid => { const c = document.getElementById(`card-${sid}`); if (c) c.classList.remove('dragging', 'selected'); });
   selectedIds.clear();
   if (placeholder) placeholder.remove();
@@ -6459,12 +6574,11 @@ function tdCleanup() {
   cardSnapshot = []; snapshotContainer = null;
 }
 function tdDrop() {
-  const container = placeholder && placeholder.parentNode;
-  const ok = container && container.matches && container.matches('.cards, .pool');
-  if (ok && selectedIds.size > 0) {
+  const container = tdTarget, before = tdBefore;
+  if (container && container.isConnected && selectedIds.size > 0) {
     const fragment = document.createDocumentFragment();
     selectedIds.forEach(id => { const el = document.getElementById(`card-${id}`); if (el) fragment.appendChild(el); });
-    container.insertBefore(fragment, placeholder);
+    container.insertBefore(fragment, before && before.parentNode === container ? before : null);
     tdCleanup();
     setTimeout(() => { rebuildDataFromDOM(); save(); updateCounters(); }, 10);
   } else {
@@ -6500,35 +6614,124 @@ if (IS_COARSE) {
 }
 
 // ==========================================
-// AUTOCOMPLÉTION : artistes déjà enregistrés + titres Apple Music (filtrés par artiste)
+// CATALOGUE PARTAGÉ (Supabase) + AUTOCOMPLÉTION (artistes enregistrés, catalogue, Apple Music)
 // ==========================================
+const CAT_STALE_MS = 120 * 24 * 3600 * 1000;      // au-delà, on redemande le catalogue d'un artiste à Apple (nouveautés)
 const AC_TTL_MS = 10 * 60 * 1000, AC_MAX_CACHE = 40, AC_SHOWN = 6;
-const acCatalog = new Map();      // artiste (normalisé) -> { t, items }  : mémoire éphémère, perdue au rechargement
-const acTitleOnly = new Map();    // recherche par titre seul (sans artiste) -> { t, items }
-const acPairDone = new Map();     // « artiste|titre » déjà cherché -> date (évite de répéter une recherche vide)
-const acInflight = new Map();     // requêtes en cours : une seule par artiste
+let catEnabled = true;                              // devient false si les tables n'existent pas encore
+const catAliases = new Map([['gidle', { key: 'idle', name: 'i-dle' }]]);   // (G)I-DLE = GIDLE = i-dle ; complété par la table artist_aliases
+let catAliasesLoaded = false;
+const catArtistCache = new Map();
+const acCatalog = new Map();        // artiste (clé normalisée) -> { t, items, apple }   : mémoire éphémère
+const acTitleOnly = new Map();      // recherche par titre seul -> { t, items }
+const acPairDone = new Map();       // « artiste|titre » déjà cherché chez Apple
+const acInflight = new Map();       // une seule requête en cours par artiste
 let acMode = 'title', acItems = [], acIndex = -1, acListEl = null;
-let acSeq = 0, acPausedUntil = 0, acTimer = null, acPrefetchTimer = null;
+let acSeq = 0, acPausedUntil = 0, acTimer = null, acPrefetchTimer = null, acArtistTimer = null, acArtistSeq = 0;
 let acAllCache = null, acAllLoaded = false;
 
-// « I.O.I » et « IOI » donnent la même clé : on ignore casse, accents, espaces et ponctuation
+// « I.O.I » et « IOI » donnent la même clé : casse, accents, espaces et ponctuation sont ignorés
 const acNorm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const acKey = (artist, title) => acNorm(artist) + '|' + acNorm(title);
 const acFresh = e => e && (Date.now() - e.t < AC_TTL_MS);
+function catSB() { return window.__catSB || supabaseClient; }
+function catOK() { return catEnabled && !!catSB(); }
 function acTrim(map) { while (map.size > AC_MAX_CACHE) map.delete(map.keys().next().value); }
+// « ATEEZ (에이티즈) » et « ATEEZ » sont le même artiste : on retire les parenthèses qui contiennent du coréen / japonais / chinois
+const AC_PAREN_CJK = /\s*[\(（][^)）]*[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af][^)）]*[\)）]/g;
+function acArtistInfo(name) {
+  const clean = String(name || '').replace(AC_PAREN_CJK, '').trim();
+  const k = acNorm(clean), al = catAliases.get(k);
+  return al ? { key: al.key, name: al.name } : { key: k, name: clean };
+}
+function catHandleError(err) {
+  if (!err) return;
+  const msg = String(err.message || '');
+  if (err.code === '42P01' || err.code === 'PGRST205' || /does not exist|schema cache/i.test(msg)) catEnabled = false;   // tables absentes : on coupe sans bruit
+}
+async function catLoadAliases() {
+  if (catAliasesLoaded || !catOK()) return;
+  catAliasesLoaded = true;
+  try {
+    const { data: rows, error } = await catSB().from('artist_aliases').select('alias_key,artist_key,display_name');
+    if (error) { catHandleError(error); return; }
+    (rows || []).forEach(r => catAliases.set(r.alias_key, { key: r.artist_key, name: r.display_name }));
+  } catch (e) {}
+}
 
-// --- artistes déjà présents dans tes saves ---
+// ----- lecture / écriture du catalogue partagé -----
+const CAT_COLS = 'artist_key,title_key,artist,title,cover_url,preview_url,youtube_url';
+function catRowToItem(r) {
+  const cover = r.cover_url || '';
+  return { artist: r.artist, title: r.title, aKey: r.artist_key, tKey: r.title_key, album: '', cover, thumb: cover.replace('300x300', '100x100'), previewUrl: r.preview_url || null, youtube: r.youtube_url || null, src: 'db' };
+}
+async function catFetch(keyPrefix) {
+  if (!catOK()) return null;
+  try {
+    const [songs, arts] = await Promise.all([
+      catSB().from('catalog_songs').select(CAT_COLS).like('artist_key', keyPrefix + '%').limit(1000),
+      catSB().from('catalog_artists').select('artist_key,name,cover_url,synced_at').like('artist_key', keyPrefix + '%').limit(8)
+    ]);
+    if (songs.error) { catHandleError(songs.error); return null; }
+    if (arts.error) { catHandleError(arts.error); return null; }
+    return { songs: (songs.data || []).map(catRowToItem), artists: arts.data || [] };
+  } catch (e) { return null; }
+}
+async function catSearchTitle(titleKey) {
+  if (!catOK()) return null;
+  try {
+    const { data: rows, error } = await catSB().from('catalog_songs').select(CAT_COLS).ilike('title_key', '%' + titleKey + '%').limit(8);
+    if (error) { catHandleError(error); return null; }
+    return (rows || []).map(catRowToItem);
+  } catch (e) { return null; }
+}
+const CAT_COVER_RE = /^https:\/\/[A-Za-z0-9.-]+\.mzstatic\.com\//, CAT_PREVIEW_RE = /^https:\/\/[A-Za-z0-9.-]+\.(mzstatic|apple)\.com\//;
+async function catSaveItems(songItems, artistItems) {
+  if (!catOK() || !currentUser) return;
+  const arts = new Map(), songs = [];
+  (artistItems || songItems).forEach(it => { if (it.aKey && !arts.has(it.aKey)) arts.set(it.aKey, { artist_key: it.aKey, name: it.artist, cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null }); });
+  songItems.forEach(it => {
+    if (!it.aKey || !it.tKey || !it.artist || !it.title) return;
+    songs.push({ artist_key: it.aKey, title_key: it.tKey, artist: it.artist, title: it.title,
+      cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null, preview_url: CAT_PREVIEW_RE.test(it.previewUrl || '') ? it.previewUrl : null });
+  });
+  try {
+    if (arts.size) { const r = await catSB().from('catalog_artists').upsert([...arts.values()], { onConflict: 'artist_key', ignoreDuplicates: true }); if (r.error) { catHandleError(r.error); return; } }
+    for (let i = 0; i < songs.length; i += 250) {
+      const r = await catSB().from('catalog_songs').upsert(songs.slice(i, i + 250), { onConflict: 'artist_key,title_key', ignoreDuplicates: true });
+      if (r.error) { catHandleError(r.error); return; }
+    }
+  } catch (e) {}
+}
+async function catMarkSynced(keys) {
+  if (!catOK() || !currentUser || !keys.length) return;
+  try { await catSB().from('catalog_artists').update({ synced_at: new Date().toISOString() }).in('artist_key', keys); } catch (e) {}
+}
+async function catSetYoutube(aKey, tKey, url) {
+  if (!catOK() || !currentUser || !aKey || !tKey || !/^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(url || '')) return;
+  try { await catSB().from('catalog_songs').update({ youtube_url: url }).eq('artist_key', aKey).eq('title_key', tKey).is('youtube_url', null); } catch (e) {}
+}
+
+// ----- artistes déjà enregistrés dans tes saves -----
 function acSavedArtists() {
+  const sig = (currentTierlistId || '') + '|' + (acAllCache ? acAllCache.length : 0);
+  if (window.__acSaved && window.__acSaved.sig === sig) return window.__acSaved.list;
+  const list = acSavedArtistsCompute();
+  window.__acSaved = { sig, list };
+  return list;
+}
+function acSavedArtistsCompute() {
   const counts = new Map();
   const add = s => {
     const name = String((s && s.artist) || '').trim(); if (!name) return;
-    const k = acNorm(name); if (!k) return;
-    let e = counts.get(k); if (!e) { e = { names: new Map(), total: 0 }; counts.set(k, e); }
+    const k = acArtistInfo(name).key; if (!k) return;
+    let e = counts.get(k); if (!e) { e = { names: new Map(), total: 0, cover: '' }; counts.set(k, e); }
     e.names.set(name, (e.names.get(name) || 0) + 1); e.total++;
+    if (!e.cover && s.cover && /mzstatic\.com/.test(s.cover)) e.cover = s.cover;
   };
   [...data.pool, ...data.tiers.flatMap(t => t.songs)].forEach(add);
   if (acAllCache) acAllCache.forEach(l => { if (l.id === currentTierlistId) return; [...l.data.pool, ...l.data.tiers.flatMap(t => t.songs)].forEach(add); });
-  return [...counts.entries()].map(([k, e]) => ({ key: k, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], count: e.total }));
+  return [...counts.entries()].map(([k, e]) => ({ key: k, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], count: e.total, cover: e.cover }));
 }
 async function acLoadAllLists() {
   if (acAllLoaded || !statsCanAll()) return;
@@ -6536,7 +6739,8 @@ async function acLoadAllLists() {
   try { const l = await loadAllTierlistsFull(); if (l) acAllCache = l; } catch (e) {}
 }
 
-// --- liste déroulante ---
+// ----- liste déroulante -----
+function acHue(name) { let h = 0; const s = String(name || ''); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360; return h; }
 function acEnsureEl() {
   if (acListEl) return acListEl;
   acListEl = document.createElement('div');
@@ -6555,27 +6759,31 @@ function acRender(anchorId) {
   const el = acEnsureEl();
   el.innerHTML = acItems.map((it, i) => it.kind === 'artist'
     ? `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPickArtist(${i}, event)">
-        <div class="ac-cover ac-initial">${esc(it.name.charAt(0).toUpperCase())}</div>
-        <div class="ac-text"><div class="ac-title">${esc(it.name)}</div><div class="ac-sub">${it.count} titre${it.count > 1 ? 's' : ''} enregistré${it.count > 1 ? 's' : ''}</div></div>
+        <div class="ac-avatar${it.cover ? '' : ' ac-avatar--fallback'}" style="${it.cover ? `background-image:url(${safeUrl(it.cover)})` : `--h:${acHue(it.name)}`}">${it.cover ? '' : ICON.mic}</div>
+        <div class="ac-text"><div class="ac-title">${esc(it.name)}</div><div class="ac-sub">${it.count ? it.count + ' titre' + (it.count > 1 ? 's' : '') + ' dans tes saves' : 'Dans le catalogue'}</div></div>
       </div>`
     : `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPick(${i}, event)">
-        <div class="ac-cover" style="${it.thumb ? `background-image:url(${it.thumb})` : ''}"></div>
+        <div class="ac-cover" style="${it.thumb ? `background-image:url(${safeUrl(it.thumb)})` : ''}"></div>
         <div class="ac-text"><div class="ac-title">${esc(it.title)}</div><div class="ac-sub">${esc(it.artist)}${it.album ? ' · ' + esc(it.album) : ''}</div></div>
       </div>`).join('');
   acPosition(anchorId);
   el.style.display = 'block';
 }
 
-// --- requêtes Apple Music ---
+// ----- requêtes Apple Music -----
 function acMapResults(results) {
   const seen = new Set(), items = [];
   results.forEach(r => {
     if (!r.trackName || !r.artistName) return;
+    const info = acArtistInfo(r.artistName);
+    const title = cleanText(r.trackName, 160).trim();
+    const tKey = acNorm(title);
+    if (!info.key || !tKey) return;
     const it = {
-      artist: cleanText(r.artistName, 120).trim(), title: cleanText(r.trackName, 160).trim(), album: cleanText(r.collectionName || '', 80).trim(),
-      cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), thumb: safeUrl(r.artworkUrl60 || r.artworkUrl100 || ''), previewUrl: safeUrl(r.previewUrl) || null
+      artist: cleanText(info.name, 120).trim(), title, aKey: info.key, tKey, album: cleanText(r.collectionName || '', 80).trim(),
+      cover: safeUrl((r.artworkUrl100 || '').replace('100x100', '300x300')), thumb: safeUrl(r.artworkUrl60 || r.artworkUrl100 || ''), previewUrl: safeUrl(r.previewUrl) || null, youtube: null, src: 'apple'
     };
-    const k = acKey(it.artist, it.title);
+    const k = info.key + '|' + tKey;
     if (seen.has(k)) return;
     seen.add(k); items.push(it);
   });
@@ -6592,45 +6800,74 @@ async function acSearch({ term, attribute, limit }) {
     const json = await res.json();
     return acMapResults(json.results || []);
   } catch (e) {
-    acPausedUntil = Date.now() + 60000;     // blocage ou réseau : l'autocomplétion se met en pause, l'ajout manuel continue
+    acPausedUntil = Date.now() + 60000;     // blocage ou réseau : pause silencieuse, l'ajout manuel continue
     return null;
   }
 }
-// Catalogue d'un artiste : UNE requête, ensuite tout se filtre sur place pendant que tu tapes le titre
+async function acAppleCatalog(artistRaw, key) {
+  const raw = String(artistRaw).trim();
+  const variants = [raw];
+  if (/^[A-Za-z0-9]{2,6}$/.test(raw)) { variants.push(raw.split('').join('.')); variants.push(raw.split('').join(' ')); }   // IOI -> I.O.I / I O I
+  for (const v of [...new Set(variants)]) {
+    const res = await acSearch({ term: v, attribute: 'artistTerm', limit: 200 });
+    if (res === null) return null;
+    const found = res.filter(it => it.aKey.includes(key));
+    if (found.length) return found;
+  }
+  return [];
+}
+
+// Catalogue d'un artiste : le catalogue partagé d'abord ; Apple seulement si l'artiste n'a jamais été synchronisé (ou depuis longtemps).
+// Tout ce qu'Apple renvoie est enregistré pour les prochains utilisateurs.
 function acLoadCatalog(artistRaw) {
-  const key = acNorm(artistRaw);
-  if (!key) return Promise.resolve(null);
-  const hit = acCatalog.get(key);
-  if (acFresh(hit)) return Promise.resolve(hit);
-  if (acInflight.has(key)) return acInflight.get(key);
+  const raw = String(artistRaw || '').trim();
+  const flightKey = acNorm(raw);
+  if (!flightKey) return Promise.resolve(null);
+  if (acInflight.has(flightKey)) return acInflight.get(flightKey);
   const p = (async () => {
-    const raw = String(artistRaw).trim();
-    const variants = [raw];
-    if (/^[A-Za-z0-9]{2,6}$/.test(raw)) { variants.push(raw.split('').join('.')); variants.push(raw.split('').join(' ')); }   // IOI -> I.O.I / I O I
-    let found = [];
-    for (const v of [...new Set(variants)]) {
-      const res = await acSearch({ term: v, attribute: 'artistTerm', limit: 200 });
-      if (res === null) return null;
-      found = res.filter(it => acNorm(it.artist).includes(key));
-      if (found.length) break;
+    await catLoadAliases();
+    const key = acArtistInfo(raw).key;
+    const hit = acCatalog.get(key);
+    if (acFresh(hit)) return hit;
+    let items = [], needApple = true, appleOk = false;
+    const db = await catFetch(key);
+    if (db) {
+      items = db.songs;
+      const exact = db.artists.find(a => a.artist_key === key);
+      if (exact) needApple = !(exact.synced_at && (Date.now() - Date.parse(exact.synced_at) < CAT_STALE_MS));
+      else needApple = db.artists.length === 0;            // des artistes commencent par ce texte : frappe en cours, pas d'appel Apple
     }
-    const entry = { t: Date.now(), items: found };
+    if (needApple) {
+      const apple = await acAppleCatalog(raw, key);
+      if (apple !== null) {
+        appleOk = true;
+        const known = new Set(items.map(it => it.aKey + '|' + it.tKey));
+        const fresh = apple.filter(it => !known.has(it.aKey + '|' + it.tKey));
+        items = items.concat(fresh);
+        if (apple.length) {
+          const distinct = [...new Set(apple.map(it => it.aKey))];
+          const toMark = distinct.includes(key) ? [key] : (distinct.length === 1 ? distinct : []);
+          (async () => { await catSaveItems(fresh, apple); await catMarkSynced(toMark); })();
+        }
+      }
+    }
+    const entry = { t: appleOk || !needApple ? Date.now() : Date.now() - AC_TTL_MS + 30000, items, apple: appleOk, capped: items.filter(it => it.aKey === key).length >= 150 };
     acCatalog.set(key, entry); acTrim(acCatalog);
     return entry;
   })();
-  acInflight.set(key, p);
-  p.finally(() => acInflight.delete(key));
+  acInflight.set(flightKey, p);
+  p.finally(() => acInflight.delete(flightKey));
   return p;
 }
 
-// --- résultats locaux : artiste ET début de titre ---
+// ----- résultats : artiste ET début de titre -----
 function acRank(items, artistRaw, titleRaw) {
-  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  const a = artistRaw ? acArtistInfo(artistRaw).key : '', t = acNorm(titleRaw);
   if (!t) return [];
   const scored = [];
   items.forEach((it, idx) => {
-    if (a && !acNorm(it.artist).includes(a)) return;
-    const nt = acNorm(it.title);
+    if (a && !String(it.aKey || acNorm(it.artist)).includes(a)) return;
+    const nt = it.tKey || acNorm(it.title);
     if (!nt.includes(t)) return;
     let score = 2;
     if (nt.startsWith(t)) score = 0;
@@ -6642,7 +6879,7 @@ function acRank(items, artistRaw, titleRaw) {
 }
 function acLocalResults() {
   const artistRaw = document.getElementById('artistInput').value, titleRaw = document.getElementById('titleInput').value;
-  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  const a = acArtistInfo(artistRaw).key, t = acNorm(titleRaw);
   if (!t) return [];
   let items = null;
   if (a) {
@@ -6653,7 +6890,7 @@ function acLocalResults() {
     const hit = acTitleOnly.get(t);
     if (hit) items = hit.items;
   }
-  if (!items) return null;            // rien en mémoire pour l'instant
+  if (!items) return null;
   return acRank(items, artistRaw, titleRaw);
 }
 function acShowTitleResults(list) {
@@ -6661,44 +6898,55 @@ function acShowTitleResults(list) {
   acMode = 'title'; acItems = list.slice(0, AC_SHOWN); acIndex = -1;
   acRender('titleInput');
 }
-
 async function acNetworkFor() {
   const artistRaw = document.getElementById('artistInput').value.trim();
   const titleRaw = document.getElementById('titleInput').value.trim();
-  const a = acNorm(artistRaw), t = acNorm(titleRaw);
+  const t = acNorm(titleRaw);
   if (!t) return;
   const seq = ++acSeq;
-  if (a) {
-    await acLoadCatalog(artistRaw);
+  if (acNorm(artistRaw)) {
+    const catEntry = await acLoadCatalog(artistRaw);
     if (seq !== acSeq) return;
     let local = acLocalResults();
-    if ((!local || local.length === 0) && t.length >= 2) {
-      // titre absent du catalogue (artiste très prolifique ?) : recherche ciblée artiste + titre, fusionnée au catalogue
-      const pk = a + '|' + t;
+    // titre absent, ou artiste très prolifique dont le catalogue est tronqué (limite Apple) et peu de résultats : Apple complète
+    if ((!local || local.length === 0 || (catEntry && catEntry.capped && local.length < 4)) && t.length >= 2) {
+      // titre absent du catalogue (artiste très prolifique ?) : recherche ciblée artiste + titre, enregistrée ensuite
+      const a = acArtistInfo(artistRaw).key, pk = a + '|' + t;
       if (!acFresh({ t: acPairDone.get(pk) || 0 })) {
         acPairDone.set(pk, Date.now()); acTrim(acPairDone);
         const res = await acSearch({ term: artistRaw + ' ' + titleRaw, limit: 25 });
         if (seq !== acSeq) return;
         if (res && res.length) {
-          const entry = acCatalog.get(a) || { t: Date.now(), items: [] };
-          const known = new Set(entry.items.map(it => acKey(it.artist, it.title)));
-          res.filter(it => acNorm(it.artist).includes(a)).forEach(it => { const k = acKey(it.artist, it.title); if (!known.has(k)) { known.add(k); entry.items.push(it); } });
+          const entry = acCatalog.get(a) || { t: Date.now(), items: [], apple: true };
+          const known = new Set(entry.items.map(it => it.aKey + '|' + it.tKey));
+          const fresh = res.filter(it => it.aKey.includes(a) && !known.has(it.aKey + '|' + it.tKey));
+          fresh.forEach(it => { known.add(it.aKey + '|' + it.tKey); entry.items.push(it); });
           acCatalog.set(a, entry);
+          if (fresh.length) catSaveItems(fresh);
         }
       }
       local = acLocalResults();
     }
     acShowTitleResults(local);
   } else {
-    if (t.length < 3) return;            // sans artiste, on attend 3 lettres pour ne pas multiplier les requêtes
+    if (t.length < 3) return;             // sans artiste, on attend 3 lettres
     const hit = acTitleOnly.get(t);
     let items = acFresh(hit) ? hit.items : null;
     if (!items) {
-      const res = await acSearch({ term: titleRaw, limit: 8 });
+      let found = (await catSearchTitle(t)) || [];
       if (seq !== acSeq) return;
-      if (!res) { acHide(); return; }
-      acTitleOnly.set(t, { t: Date.now(), items: res }); acTrim(acTitleOnly);
-      items = res;
+      if (found.length < 3) {              // le catalogue ne suffit pas : Apple complète, et on enregistre
+        const res = await acSearch({ term: titleRaw, limit: 8 });
+        if (seq !== acSeq) return;
+        if (res && res.length) {
+          const known = new Set(found.map(it => it.aKey + '|' + it.tKey));
+          const fresh = res.filter(it => !known.has(it.aKey + '|' + it.tKey));
+          found = found.concat(fresh);
+          if (fresh.length) catSaveItems(fresh);
+        }
+      }
+      items = found;
+      acTitleOnly.set(t, { t: Date.now(), items }); acTrim(acTitleOnly);
     }
     acShowTitleResults(acRank(items, '', titleRaw));
   }
@@ -6718,40 +6966,66 @@ function acPrefetch() {
   acPrefetchTimer = setTimeout(() => acLoadCatalog(artistRaw), 500);
 }
 
-// --- artistes enregistrés ---
-function acOnArtistInput() {
+// ----- suggestions d'artistes : tes saves + catalogue partagé -----
+async function acCatalogArtists(prefixKey) {
+  if (!catOK() || !prefixKey) return [];
+  if (catArtistCache.has(prefixKey)) return catArtistCache.get(prefixKey);
+  try {
+    const { data: rows, error } = await catSB().from('catalog_artists').select('artist_key,name,cover_url').like('artist_key', prefixKey + '%').limit(6);
+    if (error) { catHandleError(error); return []; }
+    const list = (rows || []).map(r => ({ key: r.artist_key, name: r.name, cover: r.cover_url || '' }));
+    catArtistCache.set(prefixKey, list); acTrim(catArtistCache);
+    return list;
+  } catch (e) { return []; }
+}
+function acShowArtists(extra) {
   const typed = document.getElementById('artistInput').value.trim();
-  const k = acNorm(typed);
-  acPrefetch();
-  if (!k) { acSeq++; acHide(); return; }
-  let list = acSavedArtists().filter(a => a.key.includes(k) && a.name !== typed);
+  const k = acArtistInfo(typed).key;
+  if (!k) { acHide(); return; }
+  const merged = new Map();
+  acSavedArtists().filter(a => a.key.includes(k)).forEach(a => merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: a.count, cover: a.cover }));
+  (extra || []).forEach(a => { if (a.key.includes(k) && !merged.has(a.key)) merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: 0, cover: a.cover }); });
+  let list = [...merged.values()].filter(a => a.name !== typed);
   list.sort((x, y) => ((y.key.startsWith(k) ? 1 : 0) - (x.key.startsWith(k) ? 1 : 0)) || (y.count - x.count) || x.name.localeCompare(y.name));
   list = list.slice(0, AC_SHOWN);
   if (!list.length) { acHide(); return; }
-  acMode = 'artist'; acItems = list.map(a => ({ kind: 'artist', name: a.name, count: a.count })); acIndex = -1;
+  acMode = 'artist'; acItems = list; acIndex = -1;
   acRender('artistInput');
+}
+function acOnArtistInput() {
+  acPrefetch();
+  clearTimeout(acArtistTimer);
+  const k = acArtistInfo(document.getElementById('artistInput').value.trim()).key;
+  if (!k) { acArtistSeq++; acHide(); return; }
+  acShowArtists();                                   // instantané avec tes saves
+  const seq = ++acArtistSeq;
+  acArtistTimer = setTimeout(async () => {           // puis le catalogue partagé complète
+    await catLoadAliases();
+    const key = acArtistInfo(document.getElementById('artistInput').value.trim()).key;
+    const extra = await acCatalogArtists(key);
+    if (seq === acArtistSeq && acNorm(document.getElementById('artistInput').value) && document.activeElement && document.activeElement.id === 'artistInput') acShowArtists(extra);
+  }, 220);
 }
 function acPickArtist(i, ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   const it = acItems[i];
   if (!it) return;
-  const input = document.getElementById('artistInput');
-  input.value = it.name;
-  acHide();
+  document.getElementById('artistInput').value = it.name;
+  acHide(); acArtistSeq++;
   acPrefetch();
   const title = document.getElementById('titleInput');
   title.focus();
   if (title.value.trim()) acOnTitleInput();
 }
 
-// --- choix d'un titre : la carte est créée avec les infos déjà reçues ---
+// ----- choix d'un titre : la carte est créée avec les infos déjà reçues -----
 async function acPick(i, ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   const it = acItems[i];
   if (!it || it.kind === 'artist') return;
   acHide(); clearTimeout(acTimer); acSeq++;
   const typed = document.getElementById('artistInput').value.trim();
-  const kt = acNorm(typed), ka = acNorm(it.artist);
+  const kt = acArtistInfo(typed).key, ka = it.aKey || acNorm(it.artist);
   let artist = it.artist;
   const saved = acSavedArtists().find(s => s.key === ka);
   if (saved) artist = saved.name;                               // ta graphie déjà utilisée dans tes saves
@@ -6761,10 +7035,13 @@ async function acPick(i, ev) {
   const btn = document.querySelector('.btn-primary');
   const original = btn ? btn.innerText : '';
   if (btn) btn.innerText = 'Ajout…';
-  // Pochette et extrait viennent directement de la suggestion : aucune nouvelle requête Apple.
-  const created = await finalizeAndAddSong(artist, it.title, it.cover || '', it.previewUrl, !!it.previewUrl);
+  // Pochette, extrait et lien YouTube viennent de la suggestion : aucune nouvelle requête Apple, et YouTube n'est consulté que si le lien manque.
+  const created = await finalizeAndAddSong(artist, it.title, it.cover || '', it.previewUrl, !!it.previewUrl, it.youtube || null);
   if (btn) btn.innerText = original;
-  if (created) { document.getElementById('artistInput').value = ''; document.getElementById('titleInput').value = ''; }
+  if (created) {
+    document.getElementById('artistInput').value = ''; document.getElementById('titleInput').value = '';
+    if (!it.youtube && /watch\?v=/.test(created.youtubeUrl || '')) catSetYoutube(it.aKey, it.tKey, created.youtubeUrl);
+  }
 }
 
 (function initAutocomplete() {
@@ -6788,6 +7065,82 @@ async function acPick(i, ev) {
   window.addEventListener('resize', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(acMode === 'artist' ? 'artistInput' : 'titleInput'); });
   window.addEventListener('scroll', () => { if (acListEl && acListEl.style.display !== 'none') acPosition(acMode === 'artist' ? 'artistInput' : 'titleInput'); }, { passive: true });
 })();
+
+// ==========================================
+// ALIMENTER LE CATALOGUE avec les artistes de tes tier lists (menu Outils > Catalogue)
+// ==========================================
+const CAT_IMP_KEY = 'ktier_cat_import_done';
+let catImp = { running: false, paused: false, queue: [], total: 0, done: 0, songs: 0, apple: 0, notFound: [], scope: 'current', status: '' };
+function catSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+function catImpDoneSet() { try { return new Set(JSON.parse(localStorage.getItem(CAT_IMP_KEY) || '[]')); } catch (e) { return new Set(); } }
+function catImpMarkDone(key) { const s = catImpDoneSet(); s.add(key); try { localStorage.setItem(CAT_IMP_KEY, JSON.stringify([...s])); } catch (e) {} }
+async function catImpCollect() {
+  let sources = [{ data }];
+  if (catImp.scope === 'all' && statsCanAll()) { const all = await loadAllTierlistsFull(); if (all) sources = all.map(l => ({ data: l.data })); }
+  const map = new Map();
+  sources.forEach(src => [...src.data.pool, ...src.data.tiers.flatMap(t => t.songs)].forEach(s => {
+    const name = String(s.artist || '').trim(); if (!name) return;
+    const info = acArtistInfo(name); if (!info.key) return;
+    let e = map.get(info.key); if (!e) { e = { key: info.key, name, count: 0 }; map.set(info.key, e); }
+    e.count++;
+  }));
+  const done = catImpDoneSet();
+  return [...map.values()].filter(e => !done.has(e.key)).sort((a, b) => b.count - a.count);
+}
+function catImpRender() {
+  const body = document.getElementById('catalogBody');
+  if (!body) return;
+  const pct = catImp.total ? Math.round(catImp.done / catImp.total * 100) : 0;
+  const state = !catOK() ? 'Le catalogue partagé n\'est pas disponible (tables absentes ou non connecté).' : (catImp.running ? (catImp.paused ? 'En pause' : (catImp.status || 'Synchronisation en cours…')) : (catImp.total && catImp.done >= catImp.total ? 'Terminé' : 'Prêt'));
+  body.innerHTML = `
+    <div class="stats-controls">${statsCanAll() ? `<button class="pill-toggle" onclick="catImpToggleScope()">${catImp.scope === 'current' ? '📄 Cette tier list' : '🗂️ Toutes mes tier lists'}${ICON.swap}</button>` : ''}</div>
+    <div class="stat-row"><strong>État :</strong> <span>${esc(state)}</span></div>
+    <div class="stat-row"><strong>Artistes traités :</strong> <span>${catImp.done} / ${catImp.total}</span></div>
+    <div class="stat-row"><strong>Chansons dans le catalogue (cette session) :</strong> <span>${catImp.songs}</span></div>
+    <div class="stat-row"><strong>Requêtes Apple utilisées :</strong> <span>${catImp.apple}</span></div>
+    <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
+    ${catImp.notFound.length ? `<div class="stat-title" style="margin-top:14px;">Artistes non trouvés chez Apple (faute de frappe ?)</div><div class="cat-nf">${catImp.notFound.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}`;
+  const b = document.getElementById('catalogStartBtn');
+  if (b) b.textContent = catImp.running && !catImp.paused ? 'Pause' : (catImp.paused ? 'Reprendre' : (catImp.done && catImp.done < catImp.total ? 'Reprendre' : 'Lancer'));
+}
+async function openCatalogModal() {
+  document.getElementById('catalogModal').style.display = 'flex';
+  if (!catImp.running) { catImp.queue = await catImpCollect(); catImp.total = catImp.queue.length + catImp.done; }
+  catImpRender();
+}
+async function catImpToggleScope() {
+  if (catImp.running) return;
+  catImp.scope = catImp.scope === 'current' ? 'all' : 'current';
+  catImp.done = 0; catImp.songs = 0; catImp.apple = 0; catImp.notFound = [];
+  catImp.queue = await catImpCollect(); catImp.total = catImp.queue.length;
+  catImpRender();
+}
+function catImpStartPause() {
+  if (!catOK() || !currentUser) { showToast('Connecte-toi pour alimenter le catalogue partagé.', '⚠️'); return; }
+  if (catImp.running && !catImp.paused) { catImp.paused = true; catImpRender(); return; }
+  catImp.paused = false;
+  if (!catImp.running) { catImp.running = true; catImpLoop(); }
+  catImpRender();
+}
+async function catImpLoop() {
+  while (catImp.running && catImp.queue.length) {
+    if (catImp.paused) { await catSleep(400); continue; }
+    const wait = acPausedUntil - Date.now();
+    if (wait > 0) { catImp.status = 'Apple demande de patienter (reprise automatique)…'; catImpRender(); await catSleep(Math.min(wait, 3000)); continue; }
+    catImp.status = '';
+    const a = catImp.queue[0];
+    const entry = await acLoadCatalog(a.name);
+    if (Date.now() < acPausedUntil && !(entry && entry.apple)) continue;      // bloqué pendant la requête : on réessaiera
+    catImp.queue.shift(); catImp.done++;
+    if (!entry || entry.items.length === 0) catImp.notFound.push(a.name); else catImp.songs += entry.items.length;
+    catImpMarkDone(a.key);
+    catImpRender();
+    if (entry && entry.apple) catImp.apple++;
+    await catSleep(entry && entry.apple ? 4000 : 150);       // Apple : au plus une requête toutes les 4 s
+  }
+  catImp.running = false; catImp.paused = false; catImp.status = '';
+  catImpRender();
+}
 
 updateHeaderHeight(); // Initialisation de la hauteur du header au chargement
 render();
