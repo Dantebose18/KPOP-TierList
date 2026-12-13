@@ -18,6 +18,7 @@
   --text-main: #1e293b;
   --text-muted: #64748b;
   --card-bg: rgba(255, 255, 255, 0.85);
+  --pool-bg: rgba(255, 255, 255, 0.96);
   --card-border: 1px solid rgba(255, 255, 255, 0.6);
   --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
   --accent-primary: #6366f1;
@@ -37,6 +38,7 @@ body.dark {
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
   --card-bg: rgba(30, 41, 59, 0.7);
+  --pool-bg: rgba(23, 32, 52, 0.95);
   --card-border: 1px solid rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
 }
@@ -551,7 +553,7 @@ iframe.twitch-iframe { flex: 1; width: 100%; border: none; border-bottom-left-ra
 }
 
 .tier-controls { display: flex; gap: 8px; align-items: center; z-index: 2; }
-.tier-controls button { background: rgba(0,0,0,0.2); border: none; color: white; padding: 6px 10px; font-size: 12px; border-radius: 6px; backdrop-filter: blur(4px); box-shadow: none; }
+.tier-controls button { background: rgba(0,0,0,0.2); border: none; color: white; padding: 6px 10px; font-size: 12px; border-radius: 6px; box-shadow: none; }
 .tier-controls button:hover { background: rgba(0,0,0,0.4); transform: none; box-shadow: none; color: white; }
 
 .color-picker-wrapper { width: 28px; height: 28px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.8); box-shadow: 0 2px 5px rgba(0,0,0,0.2); overflow: hidden; position: relative; cursor: pointer; transition: transform 0.2s; }
@@ -698,7 +700,7 @@ body.no-animations *, body.no-animations *::before, body.no-animations *::after 
 }
 
 /* --- POOL --- */
-.pool-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 1200px; background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); padding: 20px; border: var(--card-border); border-radius: var(--radius-lg); box-shadow: 0 -10px 40px rgba(0,0,0,0.1); z-index: 100; }
+.pool-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 1200px; background: var(--pool-bg); padding: 20px; border: var(--card-border); border-radius: var(--radius-lg); box-shadow: 0 -10px 40px rgba(0,0,0,0.1); z-index: 100; }
 .pool-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
 .pool-header::after { content:''; flex:1; height:1px; background: var(--text-muted); opacity: 0.2; }
 .pool { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; min-height: 150px; scrollbar-width: thin; scrollbar-color: var(--accent-primary) transparent; }
@@ -1192,11 +1194,12 @@ header { display:grid; grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr); 
 @media (max-width: 480px) {
   .input-section input[type="text"] { flex:1 1 100%; }
 }
-/* Barre de défilement : prend la couleur du tier affiché en haut */
-@property --scroll-color { syntax:'<color>'; inherits:false; initial-value:#6366f1; }
-:root { transition:--scroll-color 0.35s ease; }
-html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--scroll-color); }
-@supports not selector(::-webkit-scrollbar) { html { scrollbar-color:var(--scroll-color) transparent; } }
+/* Barre de défilement de la page : pouce arrondi avec le dégradé du liseré des cartes (blanc -> indigo -> rose) */
+html::-webkit-scrollbar, body::-webkit-scrollbar { width:14px; height:14px; }
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background:rgba(128,128,128,0.07); }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { border:3px solid transparent; border-radius:999px; background-color:#6366f1; background-image:linear-gradient(180deg, #c7d2fe 0%, #818cf8 35%, #6366f1 65%, #ec4899 100%); background-clip:padding-box; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.35); min-height:60px; }
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background-color:#818cf8; background-image:linear-gradient(180deg, #ffffff 0%, #a5b4fc 35%, #818cf8 65%, #f472b6 100%); background-clip:padding-box; }
+@supports not selector(::-webkit-scrollbar) { html { scrollbar-color:#818cf8 rgba(128,128,128,0.1); scrollbar-width:auto; } }
 /* Profil : la fenêtre défile au lieu d'être coupée */
 #profileModal .modal-content { max-height:calc(100vh - 40px); overflow-y:auto; }
 #profileModal .modal-content > * { flex-shrink:0; }
@@ -1969,7 +1972,7 @@ body.touch-dragging .placeholder { animation:none; }
   if (window.ResizeObserver) new ResizeObserver(set).observe(pc);
   window.addEventListener('resize', set);
 })();
-// Couleur de la barre de défilement = couleur du tier actif
+// Sommaire : catégorie active selon le défilement
 (function () {
   const root = document.documentElement;
   let raf = 0;
@@ -1996,11 +1999,6 @@ body.touch-dragging .placeholder { animation:none; }
     }
     const activeId = active ? String(active.id || '').replace('tier-node-', '') : null;
     document.querySelectorAll('.sommaire-item').forEach(it => it.classList.toggle('active', it.getAttribute('data-tier-id') === activeId));
-    const head = active && active.querySelector('.tier-header');
-    if (!head) { root.style.removeProperty('--scroll-color'); return; }
-    const cs = getComputedStyle(head);
-    const m = (cs.backgroundImage || '').match(/rgba?\([^)]+\)/) || (cs.backgroundColor || '').match(/rgba?\([^)]+\)/);
-    if (m) root.style.setProperty('--scroll-color', m[0]);
   };
   const req = () => { if (!raf) raf = requestAnimationFrame(update); };
   window.addEventListener('scroll', req, { passive: true });
