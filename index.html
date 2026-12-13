@@ -1236,13 +1236,15 @@ body.compact-active .card { contain-intrinsic-size:140px 70px; }
    la pochette (--cv) occupe l'intérieur, le dégradé n'est visible que dans la bordure de 2px. */
 .card { --ring:linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(165,180,252,0.7) 35%, rgba(129,140,248,0.55) 68%, rgba(236,72,153,0.6) 100%);
   border-radius:18px; border:2px solid transparent; box-shadow:0 8px 18px rgba(0,0,0,0.32);
-  background-image:var(--cv, none), linear-gradient(var(--card-solid,#1e293b), var(--card-solid,#1e293b)), var(--ring); background-size:cover, 100% 100%, 100% 100%; background-position:center; background-repeat:no-repeat;
-  background-origin:padding-box, padding-box, border-box; background-clip:padding-box, padding-box, border-box; }
+  /* de haut en bas : pochette (intérieur) / fond plein (si pas de pochette) / liseré / pochette sous le liseré -> le liseré est translucide sur la pochette, comme avant */
+  background-image:var(--cv, none), linear-gradient(var(--card-solid,#1e293b), var(--card-solid,#1e293b)), var(--ring), var(--cv, none);
+  background-size:cover, 100% 100%, 100% 100%, cover; background-position:center; background-repeat:no-repeat;
+  background-origin:border-box, padding-box, border-box, border-box; background-clip:padding-box, padding-box, border-box, border-box; }
 /* la bordure de 2px décale l'intérieur : on rattrape pour que textes et badges restent exactement au même endroit */
 .card > * { margin:-2px; }
 .card > .card-overlay { width:calc(100% + 4px); }
 .card > .card-tools { width:calc(100% + 4px); height:calc(100% + 4px); }
-.card::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3; box-shadow:inset 0 0 16px rgba(129,140,248,0.3), inset 0 1px 0 rgba(255,255,255,0.28); }
+.card::after { content:''; position:absolute; inset:-2px; border-radius:inherit; pointer-events:none; z-index:3; box-shadow:inset 0 0 16px rgba(129,140,248,0.3), inset 0 1px 0 rgba(255,255,255,0.28); }
 .card:hover { --ring:linear-gradient(135deg, #fff 0%, #a5b4fc 38%, #6366f1 72%, #ec4899 100%); }
 .card.selected { --ring:linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #6366f1 100%); }
 .card.is-uncertain { outline:none; box-shadow:0 0 0 1px rgba(245,158,11,0.65), 0 0 22px rgba(245,158,11,0.6); --ring:linear-gradient(135deg, #fef3c7 0%, #fbbf24 42%, #f59e0b 100%); }
@@ -6599,6 +6601,35 @@ function acArtistInfo(name) {
   const k = acNorm(name), al = catAliases.get(k);
   return al ? { key: al.key, name: al.name } : { key: k, name: String(name || '').trim() };
 }
+// ----- groupes et sous-unités -----
+// n = nom de la sous-unité ; album:true = Apple la range sous le groupe (le nom n'apparaît que dans le titre de l'album) ;
+// sinon Apple la liste comme un artiste à part, son nom est alors le nom officiel complet.
+const CAT_GROUPS = [
+  { parent: 'tripleS', units: [{ n: 'AAA', album: true }, { n: 'msnz', album: true }, { n: 'aura', album: true }, { n: 'Aria', album: true }, { n: '+(KR)ystal Eyes', album: true }] },
+  { parent: 'SISTAR', units: [{ n: 'SISTAR19' }] },
+  { parent: '9MUSES', units: [{ n: '9MUSES A' }, { n: '9MUSES S/A' }] },
+  { parent: "Girls' Generation", units: [{ n: "Girls' Generation-TTS" }, { n: "Girls' Generation-Oh!GG" }] },
+  { parent: 'ZE:A', units: [{ n: 'ZE:A Five' }, { n: 'ZE:A Children' }] },
+  { parent: 'INFINITE', units: [{ n: 'INFINITE-F' }, { n: 'INFINITE-H' }] },
+  { parent: 'EXO', units: [{ n: 'EXO-CBX' }, { n: 'EXO-SC' }, { n: 'EXO-K' }, { n: 'EXO-M' }] },
+  { parent: 'Red Velvet', units: [{ n: 'Red Velvet - IRENE & SEULGI' }] },
+  { parent: 'BTOB', units: [{ n: 'BTOB 4U' }, { n: 'BTOB-BLUE' }] },
+  { parent: 'NCT', units: [{ n: 'NCT U' }, { n: 'NCT 127' }, { n: 'NCT DREAM' }, { n: 'NCT WISH' }, { n: 'NCT DOJAEJUNG' }, { n: 'WayV' }] },
+  { parent: 'SEVENTEEN', units: [{ n: 'BSS (SEVENTEEN)' }] }
+];
+const catUnitIndex = new Map();      // clé normalisée de la sous-unité -> infos
+CAT_GROUPS.forEach(g => g.units.forEach(u => {
+  const full = u.album ? g.parent + ' ' + u.n : u.n, key = acNorm(full);
+  catUnitIndex.set(key, { key, full, n: u.n, album: !!u.album, albumKey: acNorm(u.n), parent: g.parent, parentKey: acNorm(g.parent) });
+}));
+function catExtraUnitKeys(parentKey) {   // sous-unités rangées sous un autre préfixe que le groupe (ex. WayV pour NCT)
+  return [...catUnitIndex.values()].filter(u => u.parentKey === parentKey && !u.key.startsWith(parentKey)).map(u => u.key);
+}
+function acSplitArtists(name) {          // collab : « A & B », « A, B », « A x B », « A feat. B »
+  const t = String(name || '').replace(/\(\s*(?:feat\.?|ft\.?|with)\s+([^)]*)\)/gi, ' & $1');
+  const parts = t.split(/\s+(?:&|x|×|feat\.?|ft\.?|with|and)\s+|\s*,\s*|\s+\/\s+/i).map(x => x.trim()).filter(Boolean);
+  return parts.length > 1 ? parts.filter(x => x.length >= 2 && x.length <= 40) : [];
+}
 function catHandleError(err) {
   if (!err) return;
   const msg = String(err.message || '');
@@ -6618,7 +6649,10 @@ async function catLoadAliases() {
 const CAT_COLS = 'artist_key,title_key,artist,title,cover_url,preview_url,youtube_url';
 function catRowToItem(r) {
   const cover = r.cover_url || '';
-  return { artist: r.artist, title: r.title, aKey: r.artist_key, tKey: r.title_key, album: '', cover, thumb: cover.replace('300x300', '100x100'), previewUrl: r.preview_url || null, youtube: r.youtube_url || null, src: 'db' };
+  const unit = catUnitIndex.get(r.artist_key);
+  return { artist: r.artist, title: r.title, aKey: r.artist_key, tKey: r.title_key, album: '', cover, thumb: cover.replace('300x300', '100x100'), previewUrl: r.preview_url || null, youtube: r.youtube_url || null, src: 'db',
+    unitOf: unit && unit.album ? unit.parentKey : null,
+    collab: !unit && r.artist_key !== acNorm(r.artist) && acArtistInfo(r.artist).key !== r.artist_key };
 }
 async function catFetch(keyPrefix) {
   if (!catOK()) return null;
@@ -6644,7 +6678,7 @@ const CAT_COVER_RE = /^https:\/\/[A-Za-z0-9.-]+\.mzstatic\.com\//, CAT_PREVIEW_R
 async function catSaveItems(songItems, artistItems) {
   if (!catOK() || !currentUser) return;
   const arts = new Map(), songs = [];
-  (artistItems || songItems).forEach(it => { if (it.aKey && !arts.has(it.aKey)) arts.set(it.aKey, { artist_key: it.aKey, name: it.artist, cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null }); });
+  (artistItems || songItems).forEach(it => { if (it.aKey && !arts.has(it.aKey)) arts.set(it.aKey, { artist_key: it.aKey, name: it.aName || it.artist, cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null }); });
   songItems.forEach(it => {
     if (!it.aKey || !it.tKey || !it.artist || !it.title) return;
     songs.push({ artist_key: it.aKey, title_key: it.tKey, artist: it.artist, title: it.title,
@@ -6695,6 +6729,22 @@ function acEnsureEl() {
   document.body.appendChild(acListEl);
   return acListEl;
 }
+// ----- complétion en ligne (comme Google) : la suite du premier résultat s'écrit en sélection, elle disparaît dès qu'on tape autre chose -----
+function acHasGhost(el) { return el._ghostStart != null && el.selectionStart === el._ghostStart && el.selectionEnd === el.value.length && el.value.length > el._ghostStart; }
+function acGet(id) { const el = document.getElementById(id); return acHasGhost(el) ? el.value.slice(0, el._ghostStart) : el.value; }
+function acClearGhost(id) { const el = document.getElementById(id); if (acHasGhost(el)) el.value = el.value.slice(0, el._ghostStart); el._ghostStart = null; }
+function acAcceptGhost(id) { const el = document.getElementById(id); el.setSelectionRange(el.value.length, el.value.length); el._ghostStart = null; }
+function acApplyGhost(id, full) {
+  const el = document.getElementById(id);
+  if (IS_COARSE || el._ghostOff || document.activeElement !== el || !full) return;
+  const typed = acGet(id);
+  if (typed.length < 1 || full.length <= typed.length || full.slice(0, typed.length).toLowerCase() !== typed.toLowerCase()) return;
+  const atEnd = (el.selectionStart === el.value.length && el.selectionEnd === el.value.length) || acHasGhost(el);
+  if (!atEnd) return;
+  el.value = full;                                   // la casse de la suggestion remplace celle tapée
+  el.setSelectionRange(typed.length, full.length);
+  el._ghostStart = typed.length;
+}
 function acHide() { if (acListEl) acListEl.style.display = 'none'; acItems = []; acIndex = -1; }
 function acPosition(anchorId) {
   const r = document.getElementById(anchorId).getBoundingClientRect();
@@ -6707,7 +6757,7 @@ function acRender(anchorId) {
   el.innerHTML = acItems.map((it, i) => it.kind === 'artist'
     ? `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPickArtist(${i}, event)">
         <div class="ac-avatar" style="${it.cover ? `background-image:url(${safeUrl(it.cover)})` : ''}">${it.cover ? '' : ICON.mic}</div>
-        <div class="ac-text"><div class="ac-title">${esc(it.name)}</div><div class="ac-sub">${it.count ? it.count + ' titre' + (it.count > 1 ? 's' : '') + ' dans tes saves' : 'Dans le catalogue'}</div></div>
+        <div class="ac-text"><div class="ac-title">${esc(it.name)}</div><div class="ac-sub">${it.count ? it.count + ' titre' + (it.count > 1 ? 's' : '') + ' dans tes saves' : (it.sub ? esc(it.sub) : 'Dans le catalogue')}</div></div>
       </div>`
     : `<div class="ac-item${i === acIndex ? ' active' : ''}" role="option" onpointerdown="acPick(${i}, event)">
         <div class="ac-cover" style="${it.thumb ? `background-image:url(${safeUrl(it.thumb)})` : ''}"></div>
@@ -6733,6 +6783,13 @@ function acMapResults(results) {
     const k = info.key + '|' + tKey;
     if (seen.has(k)) return;
     seen.add(k); items.push(it);
+    acSplitArtists(r.artistName).forEach(part => {      // la chanson est aussi rangée sous chaque artiste de la collab
+      const pi = acArtistInfo(part);
+      if (!pi.key || pi.key === info.key) return;
+      const k2 = pi.key + '|' + tKey;
+      if (seen.has(k2)) return;
+      seen.add(k2); items.push({ ...it, aKey: pi.key, aName: cleanText(pi.name, 120).trim(), collab: true });
+    });
   });
   return items;
 }
@@ -6750,6 +6807,22 @@ async function acSearch({ term, attribute, limit }) {
     acPausedUntil = Date.now() + 60000;     // blocage ou réseau : pause silencieuse, l'ajout manuel continue
     return null;
   }
+}
+// Sous-unité rangée sous le groupe par Apple (ex. tripleS Aria) : on prend les chansons du groupe dont l'ALBUM porte le nom de l'unité.
+async function acUnitApple(unit) {
+  const base = new Map();
+  const take = res => res.forEach(it => {
+    if (!it.aKey.includes(unit.parentKey) || !acNorm(it.album).includes(unit.albumKey) || base.has(it.tKey)) return;
+    base.set(it.tKey, it);
+  });
+  const r1 = await acSearch({ term: unit.n, attribute: 'albumTerm', limit: 200 });
+  if (r1 === null) return null;
+  take(r1);
+  const r2 = await acSearch({ term: unit.parent, attribute: 'artistTerm', limit: 200 });
+  if (r2) take(r2);
+  const list = [...base.values()];
+  if (list.length) catSaveItems(list);                 // chansons aussi enregistrées sous le groupe
+  return list.map(it => ({ ...it, aKey: unit.key, artist: unit.full, aName: unit.full, unitOf: unit.parentKey, collab: false }));
 }
 async function acAppleCatalog(artistRaw, key) {
   const raw = String(artistRaw).trim();
@@ -6776,16 +6849,18 @@ function acLoadCatalog(artistRaw) {
     const key = acArtistInfo(raw).key;
     const hit = acCatalog.get(key);
     if (acFresh(hit)) return hit;
+    const unit = catUnitIndex.get(key);
     let items = [], needApple = true, appleOk = false;
-    const db = await catFetch(key);
+    const [db, ...extraDb] = await Promise.all([catFetch(key), ...catExtraUnitKeys(key).map(k => catFetch(k))]);
     if (db) {
       items = db.songs;
+      extraDb.forEach(x => { if (x) items = items.concat(x.songs); });
       const exact = db.artists.find(a => a.artist_key === key);
       if (exact) needApple = !(exact.synced_at && (Date.now() - Date.parse(exact.synced_at) < CAT_STALE_MS));
       else needApple = db.artists.length === 0;            // des artistes commencent par ce texte : frappe en cours, pas d'appel Apple
     }
     if (needApple) {
-      const apple = await acAppleCatalog(raw, key);
+      const apple = unit && unit.album ? await acUnitApple(unit) : await acAppleCatalog(raw, key);
       if (apple !== null) {
         appleOk = true;
         const known = new Set(items.map(it => it.aKey + '|' + it.tKey));
@@ -6822,10 +6897,15 @@ function acRank(items, artistRaw, titleRaw) {
     scored.push({ it, score, idx });
   });
   scored.sort((x, y) => (x.score - y.score) || (x.idx - y.idx));
-  return scored.map(x => x.it);
+  const seenD = new Set(), out = [];                    // une chanson = une ligne (collabs, sous-unités)
+  scored.forEach(x => {
+    const dk = (x.it.unitOf || acNorm(x.it.artist)) + '|' + (x.it.tKey || acNorm(x.it.title));
+    if (!seenD.has(dk)) { seenD.add(dk); out.push(x.it); }
+  });
+  return out;
 }
 function acLocalResults() {
-  const artistRaw = document.getElementById('artistInput').value, titleRaw = document.getElementById('titleInput').value;
+  const artistRaw = acGet('artistInput'), titleRaw = acGet('titleInput');
   const a = acArtistInfo(artistRaw).key, t = acNorm(titleRaw);
   if (!t) return [];
   let items = null;
@@ -6844,10 +6924,11 @@ function acShowTitleResults(list) {
   if (!list || list.length === 0) { acHide(); return; }
   acMode = 'title'; acItems = list.slice(0, AC_SHOWN); acIndex = -1;
   acRender('titleInput');
+  acApplyGhost('titleInput', acItems[0].title);
 }
 async function acNetworkFor() {
-  const artistRaw = document.getElementById('artistInput').value.trim();
-  const titleRaw = document.getElementById('titleInput').value.trim();
+  const artistRaw = acGet('artistInput').trim();
+  const titleRaw = acGet('titleInput').trim();
   const t = acNorm(titleRaw);
   if (!t) return;
   const seq = ++acSeq;
@@ -6899,7 +6980,7 @@ async function acNetworkFor() {
 }
 function acOnTitleInput() {
   clearTimeout(acTimer);
-  const t = acNorm(document.getElementById('titleInput').value);
+  const t = acNorm(acGet('titleInput'));
   if (!t) { acSeq++; acHide(); return; }
   const local = acLocalResults();
   if (local && local.length) { acSeq++; acShowTitleResults(local); return; }   // instantané : aucune requête
@@ -6907,7 +6988,7 @@ function acOnTitleInput() {
 }
 function acPrefetch() {
   clearTimeout(acPrefetchTimer);
-  const artistRaw = document.getElementById('artistInput').value.trim();
+  const artistRaw = acGet('artistInput').trim();
   if (acNorm(artistRaw).length < 2) return;
   acPrefetchTimer = setTimeout(() => acLoadCatalog(artistRaw), 500);
 }
@@ -6925,38 +7006,40 @@ async function acCatalogArtists(prefixKey) {
   } catch (e) { return []; }
 }
 function acShowArtists(extra) {
-  const typed = document.getElementById('artistInput').value.trim();
+  const typed = acGet('artistInput').trim();
   const k = acArtistInfo(typed).key;
   if (!k) { acHide(); return; }
   const merged = new Map();
   acSavedArtists().filter(a => a.key.includes(k)).forEach(a => merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: a.count, cover: a.cover }));
   (extra || []).forEach(a => { if (a.key.includes(k) && !merged.has(a.key)) merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: 0, cover: a.cover }); });
+  catUnitIndex.forEach(u => { if (u.key.includes(k) && !merged.has(u.key)) merged.set(u.key, { kind: 'artist', key: u.key, name: u.full, count: 0, cover: '', sub: 'Sous-unité de ' + u.parent }); });
   let list = [...merged.values()].filter(a => a.name !== typed);
   list.sort((x, y) => ((y.key.startsWith(k) ? 1 : 0) - (x.key.startsWith(k) ? 1 : 0)) || (y.count - x.count) || x.name.localeCompare(y.name));
   list = list.slice(0, AC_SHOWN);
   if (!list.length) { acHide(); return; }
   acMode = 'artist'; acItems = list; acIndex = -1;
   acRender('artistInput');
+  acApplyGhost('artistInput', acItems[0].name);
 }
 function acOnArtistInput() {
   acPrefetch();
   clearTimeout(acArtistTimer);
-  const k = acArtistInfo(document.getElementById('artistInput').value.trim()).key;
+  const k = acArtistInfo(acGet('artistInput').trim()).key;
   if (!k) { acArtistSeq++; acHide(); return; }
   acShowArtists();                                   // instantané avec tes saves
   const seq = ++acArtistSeq;
   acArtistTimer = setTimeout(async () => {           // puis le catalogue partagé complète
     await catLoadAliases();
-    const key = acArtistInfo(document.getElementById('artistInput').value.trim()).key;
+    const key = acArtistInfo(acGet('artistInput').trim()).key;
     const extra = await acCatalogArtists(key);
-    if (seq === acArtistSeq && acNorm(document.getElementById('artistInput').value) && document.activeElement && document.activeElement.id === 'artistInput') acShowArtists(extra);
+    if (seq === acArtistSeq && acNorm(acGet('artistInput')) && document.activeElement && document.activeElement.id === 'artistInput') acShowArtists(extra);
   }, 220);
 }
 function acPickArtist(i, ev) {
   if (ev) { ev.preventDefault(); ev.stopPropagation(); }
   const it = acItems[i];
   if (!it) return;
-  document.getElementById('artistInput').value = it.name;
+  { const ai = document.getElementById('artistInput'); ai._ghostStart = null; ai.value = it.name; }
   acHide(); acArtistSeq++;
   acPrefetch();
   const title = document.getElementById('titleInput');
@@ -6970,12 +7053,12 @@ async function acPick(i, ev) {
   const it = acItems[i];
   if (!it || it.kind === 'artist') return;
   acHide(); clearTimeout(acTimer); acSeq++;
-  const typed = document.getElementById('artistInput').value.trim();
+  const typed = acGet('artistInput').trim();
   const kt = acArtistInfo(typed).key, ka = it.aKey || acNorm(it.artist);
   let artist = it.artist;
   const saved = acSavedArtists().find(s => s.key === ka);
   if (saved) artist = saved.name;                               // ta graphie déjà utilisée dans tes saves
-  else if (kt && ka.includes(kt) && ka !== kt) artist = typed;  // featuring : on garde l'artiste principal tapé
+  else if (kt && ((ka.includes(kt) && ka !== kt) || (it.collab && ka === kt))) artist = typed;  // featuring / collab : on garde l'artiste tapé
   const dup = findDuplicateSong(artist, it.title);
   if (dup) { warnDuplicate(artist, it.title, dup); return; }
   const btn = document.querySelector('.btn-primary');
@@ -6985,7 +7068,7 @@ async function acPick(i, ev) {
   const created = await finalizeAndAddSong(artist, it.title, it.cover || '', it.previewUrl, !!it.previewUrl, it.youtube || null);
   if (btn) btn.innerText = original;
   if (created) {
-    document.getElementById('artistInput').value = ''; document.getElementById('titleInput').value = '';
+    { const ai = document.getElementById('artistInput'), ti = document.getElementById('titleInput'); ai._ghostStart = null; ti._ghostStart = null; ai.value = ''; ti.value = ''; }
     if (!it.youtube && /watch\?v=/.test(created.youtubeUrl || '')) catSetYoutube(it.aKey, it.tKey, created.youtubeUrl);
   }
 }
@@ -6993,11 +7076,24 @@ async function acPick(i, ev) {
 (function initAutocomplete() {
   const artistInput = document.getElementById('artistInput'), titleInput = document.getElementById('titleInput');
   artistInput.setAttribute('autocomplete', 'off'); titleInput.setAttribute('autocomplete', 'off');
-  artistInput.addEventListener('input', acOnArtistInput);
+  const noGhost = e => e.isComposing || /^delete/.test(e.inputType || '');
+  artistInput.addEventListener('input', e => { artistInput._ghostOff = noGhost(e); acOnArtistInput(); });
   artistInput.addEventListener('focus', () => { acLoadAllLists(); if (artistInput.value.trim()) acOnArtistInput(); });
-  titleInput.addEventListener('input', acOnTitleInput);
+  titleInput.addEventListener('input', e => { titleInput._ghostOff = noGhost(e); acOnTitleInput(); });
+  [artistInput, titleInput].forEach(el => el.addEventListener('blur', () => acClearGhost(el.id)));
   titleInput.addEventListener('focus', () => { acPrefetch(); if (titleInput.value.trim()) acOnTitleInput(); });
   const keys = (mode) => e => {
+    const gid = mode === 'artist' ? 'artistInput' : 'titleInput';
+    if (acHasGhost(e.target) && !e.isComposing) {
+      if (e.key === 'Tab' || e.key === 'ArrowRight' || e.key === 'End') { e.preventDefault(); acAcceptGhost(gid); mode === 'artist' ? acOnArtistInput() : acOnTitleInput(); return; }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (mode === 'title' && acMode === 'title' && acItems[0] && acIndex === -1) { acPick(0); return; }
+        acAcceptGhost(gid); if (mode === 'artist') { acHide(); titleInput.focus(); } return;
+      }
+      if (e.key === 'Escape') { acClearGhost(gid); acHide(); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') acClearGhost(gid);
+    }
     if (!acListEl || acListEl.style.display === 'none' || acItems.length === 0 || acMode !== mode) return;
     const anchor = mode === 'artist' ? 'artistInput' : 'titleInput';
     if (e.key === 'ArrowDown') { e.preventDefault(); acIndex = (acIndex + 1) % acItems.length; acRender(anchor); }
