@@ -1415,14 +1415,13 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
 /* ==== Performance : cartes indépendantes (sans changer l'apparence) ==== */
 .card { content-visibility:visible; contain:layout style; }
-/* Réserve : effet « verre dépoli » SANS flou d'arrière-plan (le flou rendait le défilement saccadé) :
-   fond quasi opaque + un seul halo lumineux qui couvre toute la réserve (imite la lumière diffusée par le flou) + fin liseré */
-.pool-container { --pool-halo:rgba(165,180,255,0.11); --pool-solid:rgba(255,255,255,0.95);
-  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, rgba(129,140,248,0.04) 60%, transparent 100%), var(--pool-solid);
-  border:1px solid rgba(255,255,255,0.10);
-  box-shadow:0 -10px 40px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 60px -10px rgba(129,140,248,0.12); }
-body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.07); border:var(--card-border); box-shadow:0 -10px 40px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 60px -12px rgba(129,140,248,0.10); }
-body.dark .pool-container { --pool-solid:rgba(24,33,52,0.945); }
+/* Réserve : même couleur et même cadre qu'une tier list (fond de carte posé sur le fond de page), donc invisible quand on est en bas du site.
+   Sans flou d'arrière-plan (il rendait le défilement saccadé) : le fond est presque opaque et un halo très diffus imite le flou quand elle passe sur les tiers. */
+.pool-container { --pool-halo:rgba(165,180,255,0.025);
+  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, transparent 70%), linear-gradient(var(--card-bg), var(--card-bg)), color-mix(in srgb, var(--bg-color) 88%, transparent);
+  border:var(--card-border);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.12), 0 4px 20px rgba(0,0,0,0.03); }
+body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.03); box-shadow:0 -10px 40px rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.03); }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
