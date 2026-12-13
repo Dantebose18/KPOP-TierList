@@ -1197,8 +1197,8 @@ header { display:grid; grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr); 
 /* Barre de défilement de la page : pouce arrondi avec le dégradé du liseré des cartes (blanc -> indigo -> rose) */
 html::-webkit-scrollbar, body::-webkit-scrollbar { width:14px; height:14px; }
 html::-webkit-scrollbar-track, body::-webkit-scrollbar-track { background:rgba(128,128,128,0.07); }
-html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { border:3px solid transparent; border-radius:999px; background-color:#6366f1; background-image:linear-gradient(180deg, #c7d2fe 0%, #818cf8 35%, #6366f1 65%, #ec4899 100%); background-clip:padding-box; box-shadow:inset 0 0 0 1px rgba(255,255,255,0.35); min-height:60px; }
-html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background-color:#818cf8; background-image:linear-gradient(180deg, #ffffff 0%, #a5b4fc 35%, #818cf8 65%, #f472b6 100%); background-clip:padding-box; }
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { border:3px solid transparent; border-radius:999px; background-color:#6366f1; background-image:linear-gradient(180deg, #6366f1 0%, #ec4899 100%); background-clip:padding-box; min-height:60px; }
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover { background-color:#7c7ff5; background-image:linear-gradient(180deg, #7c7ff5 0%, #f35fa8 100%); background-clip:padding-box; }
 @supports not selector(::-webkit-scrollbar) { html { scrollbar-color:#818cf8 rgba(128,128,128,0.1); scrollbar-width:auto; } }
 /* Profil : la fenêtre défile au lieu d'être coupée */
 #profileModal .modal-content { max-height:calc(100vh - 40px); overflow-y:auto; }
@@ -1418,7 +1418,7 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 /* Réserve : même couleur et même cadre qu'une tier list (fond de carte posé sur le fond de page), donc invisible quand on est en bas du site.
    Sans flou d'arrière-plan (il rendait le défilement saccadé) : le fond est presque opaque et un halo très diffus imite le flou quand elle passe sur les tiers. */
 .pool-container { --pool-halo:rgba(165,180,255,0.025);
-  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, transparent 70%), linear-gradient(var(--card-bg), var(--card-bg)), color-mix(in srgb, var(--bg-color) 88%, transparent);
+  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, transparent 70%), linear-gradient(var(--card-bg), var(--card-bg)), color-mix(in srgb, var(--bg-color) 94%, transparent);
   border:var(--card-border);
   box-shadow:0 -10px 40px rgba(0,0,0,0.12), 0 4px 20px rgba(0,0,0,0.03); }
 body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.03); box-shadow:0 -10px 40px rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.03); }
