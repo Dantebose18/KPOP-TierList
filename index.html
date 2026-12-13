@@ -6677,7 +6677,9 @@ function catExpandCollabs(items) {
     const k = it.aKey + '|' + it.tKey;
     if (!seen.has(k)) { seen.add(k); out.push(it); }
     if (it.collab || it.unitOf || !it.artist) return;
-    acSplitArtists(it.artist).forEach(name => {
+    const names = acSplitArtists(it.artist), tm = /[(\[]\s*(?:feat\.?|featuring|ft\.?|with)\s+([^)\]]+)[)\]]/i.exec(it.title || '');
+    if (tm) { const sp = acSplitArtists(tm[1]); (sp.length ? sp : [tm[1].trim()]).forEach(n => names.push(n)); }      // « SPOT! (feat. JENNIE) » : l'invité est dans le titre
+    names.forEach(name => {
       const pi = acArtistInfo(name);
       if (!pi.key || pi.key === it.aKey) return;
       const k2 = pi.key + '|' + it.tKey;
@@ -6694,9 +6696,9 @@ async function catBackfillCollabs() {      // anciennes chansons de collab enreg
   try {
     await catLoadAliases();
     const rows = new Map();
-    for (const pat of ['%&%', '%feat%', '%ft.%', '% x %', '% with %', '%,%', '% / %']) {
+    for (const [col, pat] of [['artist', '%&%'], ['artist', '%feat%'], ['artist', '%ft.%'], ['artist', '% x %'], ['artist', '% with %'], ['artist', '%,%'], ['artist', '% / %'], ['title', '%feat%'], ['title', '%ft.%'], ['title', '%(with %']]) {
       for (let from = 0; from < 5000; from += 1000) {
-        const { data: part, error } = await catSB().from('catalog_songs').select(CAT_COLS).ilike('artist', pat).range(from, from + 999);
+        const { data: part, error } = await catSB().from('catalog_songs').select(CAT_COLS).ilike(col, pat).range(from, from + 999);
         if (error) { catHandleError(error); return 0; }
         (part || []).forEach(r => { if (r.artist_key === acArtistInfo(r.artist).key) rows.set(r.artist_key + '|' + r.title_key, r); });
         if (!part || part.length < 1000) break;
@@ -6704,6 +6706,7 @@ async function catBackfillCollabs() {      // anciennes chansons de collab enreg
     }
     const copies = catExpandCollabs([...rows.values()].map(catRowToItem)).filter(x => x.collab);
     if (copies.length) await catSaveItems(copies);
+    acCatalog.clear();                                  // les listes déjà en mémoire sont relues
     return copies.length;
   } catch (e) { return 0; } finally { catBackfillRunning = false; }
 }
@@ -6886,7 +6889,7 @@ function acLoadCatalog(artistRaw) {
   if (acInflight.has(flightKey)) return acInflight.get(flightKey);
   const p = (async () => {
     await catLoadAliases();
-    try { if (currentUser && catOK() && !localStorage.getItem('ktier_cat_collab_v1')) { localStorage.setItem('ktier_cat_collab_v1', '1'); catBackfillCollabs(); } } catch (e) {}
+    try { if (currentUser && catOK() && !localStorage.getItem('ktier_cat_collab_v2')) { localStorage.setItem('ktier_cat_collab_v2', '1'); catBackfillCollabs(); } } catch (e) {}
     const key = acArtistInfo(raw).key;
     const hit = acCatalog.get(key);
     if (acFresh(hit)) return hit;
