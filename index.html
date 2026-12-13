@@ -700,7 +700,7 @@ body.no-animations *, body.no-animations *::before, body.no-animations *::after 
 }
 
 /* --- POOL --- */
-.pool-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 1200px; background: var(--pool-bg); padding: 20px; border: var(--card-border); border-radius: var(--radius-lg); box-shadow: 0 -10px 40px rgba(0,0,0,0.1); z-index: 100; }
+.pool-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); width: 90%; max-width: 1200px; background: var(--card-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); transition: background-color .18s ease, backdrop-filter .18s ease, -webkit-backdrop-filter .18s ease; padding: 20px; border: var(--card-border); border-radius: var(--radius-lg); box-shadow: 0 -10px 40px rgba(0,0,0,0.1); z-index: 100; }
 .pool-header { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 15px; display: flex; align-items: center; gap: 10px; }
 .pool-header::after { content:''; flex:1; height:1px; background: var(--text-muted); opacity: 0.2; }
 .pool { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; min-height: 150px; scrollbar-width: thin; scrollbar-color: var(--accent-primary) transparent; }
@@ -1415,6 +1415,8 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
 /* ==== Performance : cartes indépendantes (sans changer l'apparence) ==== */
 .card { content-visibility:visible; contain:layout style; }
+/* Réserve : effet verre dépoli au repos ; pendant le défilement, fond plus opaque et sans flou (le flou à chaque image faisait ramer) */
+body.is-scrolling .pool-container { background:var(--pool-bg); backdrop-filter:none; -webkit-backdrop-filter:none; }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
@@ -1971,6 +1973,13 @@ body.touch-dragging .placeholder { animation:none; }
   set();
   if (window.ResizeObserver) new ResizeObserver(set).observe(pc);
   window.addEventListener('resize', set);
+})();
+(function () {   // marque « en train de défiler » : coupe le flou de la réserve tant que ça bouge
+  let t = 0;
+  window.addEventListener('scroll', () => {
+    if (!document.body.classList.contains('is-scrolling')) document.body.classList.add('is-scrolling');
+    clearTimeout(t); t = setTimeout(() => document.body.classList.remove('is-scrolling'), 180);
+  }, { passive: true });
 })();
 // Sommaire : catégorie active selon le défilement
 (function () {
