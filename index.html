@@ -1193,7 +1193,7 @@ header { display:grid; grid-template-columns:minmax(0,1fr) 300px minmax(0,1fr); 
   .input-section input[type="text"] { flex:1 1 100%; }
 }
 /* Barre de défilement : prend la couleur du tier affiché en haut */
-@property --scroll-color { syntax:'<color>'; inherits:true; initial-value:#6366f1; }
+@property --scroll-color { syntax:'<color>'; inherits:false; initial-value:#6366f1; }
 :root { transition:--scroll-color 0.35s ease; }
 html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb { background:var(--scroll-color); }
 @supports not selector(::-webkit-scrollbar) { html { scrollbar-color:var(--scroll-color) transparent; } }
