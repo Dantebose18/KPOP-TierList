@@ -6948,6 +6948,21 @@ function acRank(items, artistRaw, titleRaw) {
   });
   return out;
 }
+// plusieurs artistes tapés dans n'importe quel ordre : « Jennie & Zico », « Jennie Zico », « Jennie feat Zico »
+function acMultiParts(raw) {
+  const sp = acSplitArtists(raw);
+  if (sp.length > 1) return sp.slice(0, 4);
+  const w = String(raw || '').trim().split(/\s+/).filter(x => acNorm(x).length >= 2);
+  return w.length >= 2 && w.length <= 3 ? w : [];
+}
+function acMultiResults(artistRaw, titleRaw) {
+  const parts = acMultiParts(artistRaw).map(x => acArtistInfo(x).key).filter(Boolean);
+  if (parts.length < 2) return null;
+  const all = [], seen = new Set();
+  parts.forEach(k => { const e = acCatalog.get(k); if (e) e.items.forEach(it => { const id = it.aKey + '|' + it.tKey; if (!seen.has(id)) { seen.add(id); all.push(it); } }); });
+  const ok = all.filter(it => { const hay = acNorm((it.artist || '') + ' ' + (it.title || '')); return parts.every(k => hay.includes(k)); });
+  return acRank(ok, '', titleRaw);
+}
 function acLocalResults() {
   const artistRaw = acGet('artistInput'), titleRaw = acGet('titleInput');
   const a = acArtistInfo(artistRaw).key, t = acNorm(titleRaw);
@@ -6961,8 +6976,10 @@ function acLocalResults() {
     const hit = acTitleOnly.get(t);
     if (hit) items = hit.items;
   }
-  if (!items) return null;
-  return acRank(items, artistRaw, titleRaw);
+  const direct = items ? acRank(items, artistRaw, titleRaw) : null;
+  if (direct && direct.length) return direct;
+  const multi = acMultiResults(artistRaw, titleRaw);
+  return multi && multi.length ? multi : direct;
 }
 function acShowTitleResults(list) {
   if (!list || list.length === 0) { acHide(); return; }
@@ -6977,7 +6994,7 @@ async function acNetworkFor() {
   if (!t) return;
   const seq = ++acSeq;
   if (acNorm(artistRaw)) {
-    await acLoadCatalog(artistRaw);
+    await Promise.all([acLoadCatalog(artistRaw), ...acMultiParts(artistRaw).map(x => acLoadCatalog(x))]);
     if (seq !== acSeq) return;
     let local = acLocalResults();
     if ((!local || local.length === 0) && t.length >= 2) {
