@@ -6670,15 +6670,55 @@ async function catSearchTitle(titleKey) {
     return (rows || []).map(catRowToItem);
   } catch (e) { return null; }
 }
+// Une chanson de collab est rangée sous chaque artiste (« ZICO feat. JENNIE » -> zico ET jennie).
+function catExpandCollabs(items) {
+  const out = [], seen = new Set();
+  items.forEach(it => {
+    const k = it.aKey + '|' + it.tKey;
+    if (!seen.has(k)) { seen.add(k); out.push(it); }
+    if (it.collab || it.unitOf || !it.artist) return;
+    acSplitArtists(it.artist).forEach(name => {
+      const pi = acArtistInfo(name);
+      if (!pi.key || pi.key === it.aKey) return;
+      const k2 = pi.key + '|' + it.tKey;
+      if (seen.has(k2)) return;
+      seen.add(k2); out.push({ ...it, aKey: pi.key, aName: cleanText(pi.name, 120).trim(), collab: true });
+    });
+  });
+  return out;
+}
+let catBackfillRunning = false;
+async function catBackfillCollabs() {      // anciennes chansons de collab enregistrées avant les copies par artiste
+  if (!catOK() || !currentUser || catBackfillRunning) return 0;
+  catBackfillRunning = true;
+  try {
+    await catLoadAliases();
+    const rows = new Map();
+    for (const pat of ['%&%', '%feat%', '%ft.%', '% x %', '% with %', '%,%', '% / %']) {
+      for (let from = 0; from < 5000; from += 1000) {
+        const { data: part, error } = await catSB().from('catalog_songs').select(CAT_COLS).ilike('artist', pat).range(from, from + 999);
+        if (error) { catHandleError(error); return 0; }
+        (part || []).forEach(r => { if (r.artist_key === acArtistInfo(r.artist).key) rows.set(r.artist_key + '|' + r.title_key, r); });
+        if (!part || part.length < 1000) break;
+      }
+    }
+    const copies = catExpandCollabs([...rows.values()].map(catRowToItem)).filter(x => x.collab);
+    if (copies.length) await catSaveItems(copies);
+    return copies.length;
+  } catch (e) { return 0; } finally { catBackfillRunning = false; }
+}
 const CAT_COVER_RE = /^https:\/\/[A-Za-z0-9.-]+\.mzstatic\.com\//, CAT_PREVIEW_RE = /^https:\/\/[A-Za-z0-9.-]+\.(mzstatic|apple)\.com\//;
 async function catSaveItems(songItems, artistItems) {
   if (!catOK() || !currentUser) return;
+  songItems = catExpandCollabs(songItems);
+  if (artistItems) artistItems = catExpandCollabs(artistItems);
   const arts = new Map(), songs = [];
   (artistItems || songItems).forEach(it => { if (it.aKey && !arts.has(it.aKey)) arts.set(it.aKey, { artist_key: it.aKey, name: it.aName || it.artist, cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null }); });
   songItems.forEach(it => {
     if (!it.aKey || !it.tKey || !it.artist || !it.title) return;
     songs.push({ artist_key: it.aKey, title_key: it.tKey, artist: it.artist, title: it.title,
-      cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null, preview_url: CAT_PREVIEW_RE.test(it.previewUrl || '') ? it.previewUrl : null });
+      cover_url: CAT_COVER_RE.test(it.cover || '') ? it.cover : null, preview_url: CAT_PREVIEW_RE.test(it.previewUrl || '') ? it.previewUrl : null,
+      youtube_url: /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(it.youtube || '') ? it.youtube : null });
   });
   try {
     if (arts.size) { const r = await catSB().from('catalog_artists').upsert([...arts.values()], { onConflict: 'artist_key', ignoreDuplicates: true }); if (r.error) { catHandleError(r.error); return; } }
@@ -6709,7 +6749,7 @@ function acSavedArtists() {
   };
   [...data.pool, ...data.tiers.flatMap(t => t.songs)].forEach(add);
   if (acAllCache) acAllCache.forEach(l => { if (l.id === currentTierlistId) return; [...l.data.pool, ...l.data.tiers.flatMap(t => t.songs)].forEach(add); });
-  return [...counts.entries()].map(([k, e]) => ({ key: k, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], count: e.total, cover: e.cover }));
+  return [...counts.entries()].map(([k, e]) => ({ key: k, name: [...e.names.entries()].sort((a, b) => b[1] - a[1])[0][0], names: [...e.names.entries()].sort((a, b) => b[1] - a[1]).map(x => x[0]), count: e.total, cover: e.cover }));
 }
 async function acLoadAllLists() {
   if (acAllLoaded || !statsCanAll()) return;
@@ -6737,8 +6777,12 @@ function acApplyGhost(id, full) {
   if (typed.length < 1 || full.length <= typed.length || full.slice(0, typed.length).toLowerCase() !== typed.toLowerCase()) return;
   const atEnd = (el.selectionStart === el.value.length && el.selectionEnd === el.value.length) || acHasGhost(el);
   if (!atEnd) return;
-  el.value = full;                                   // la casse de la suggestion remplace celle tapée
-  el.setSelectionRange(typed.length, full.length);
+  // ce qui est tapé reste tel quel ; si c'est en majuscules et que le nom n'a qu'une minuscule (NMIXx), on complète en majuscules
+  let rest = full.slice(typed.length);
+  const lows = (full.match(/\p{Ll}/gu) || []).length, ups = (full.match(/\p{Lu}/gu) || []).length;
+  if (typed === typed.toUpperCase() && /\p{L}/u.test(typed) && lows <= 1 && ups >= 3) rest = rest.toUpperCase();
+  if (id === 'titleInput') { el.value = full; el.setSelectionRange(typed.length, full.length); }   // titre : casse officielle de la chanson
+  else { el.value = typed + rest; el.setSelectionRange(typed.length, typed.length + rest.length); }
   el._ghostStart = typed.length;
 }
 function acHide() { if (acListEl) acListEl.style.display = 'none'; acItems = []; acIndex = -1; }
@@ -6842,6 +6886,7 @@ function acLoadCatalog(artistRaw) {
   if (acInflight.has(flightKey)) return acInflight.get(flightKey);
   const p = (async () => {
     await catLoadAliases();
+    try { if (currentUser && catOK() && !localStorage.getItem('ktier_cat_collab_v1')) { localStorage.setItem('ktier_cat_collab_v1', '1'); catBackfillCollabs(); } } catch (e) {}
     const key = acArtistInfo(raw).key;
     const hit = acCatalog.get(key);
     if (acFresh(hit)) return hit;
@@ -6947,6 +6992,28 @@ async function acNetworkFor() {
           acCatalog.set(a, entry);
           if (fresh.length) catSaveItems(fresh);
         }
+        // rien sous « NCT U » : Apple est interrogé avec « NCT » + le titre ; seules les chansons de l'artiste exactement « NCT » sont gardées,
+        // et elles sont enregistrées / proposées sous l'artiste tapé (« NCT U »)
+        if ((!acLocalResults() || !acLocalResults().length) && seq === acSeq) {
+          const words = artistRaw.split(/[\s\-–:]+/).filter(Boolean), label = acArtistInfo(artistRaw).name;
+          for (let n = words.length - 1; n >= 1; n--) {
+            const pTerm = words.slice(0, n).join(' '), pKey = acArtistInfo(pTerm).key;
+            if (pKey.length < 3) break;
+            const res2 = await acSearch({ term: pTerm + ' ' + titleRaw, limit: 25 });
+            if (seq !== acSeq) return;
+            if (res2 === null) break;
+            const got = res2.filter(it => it.aKey === pKey && it.tKey.includes(t) && !it.collab)
+              .map(it => ({ ...it, artist: cleanText(label, 120).trim(), aKey: a, aName: cleanText(label, 120).trim() }));
+            if (got.length) {
+              const entry = acCatalog.get(a) || { t: Date.now(), items: [], apple: true };
+              const known = new Set(entry.items.map(it => it.aKey + '|' + it.tKey));
+              const fresh2 = got.filter(it => !known.has(it.aKey + '|' + it.tKey));
+              entry.items = entry.items.concat(fresh2); acCatalog.set(a, entry);
+              if (fresh2.length) catSaveItems(fresh2);
+              break;
+            }
+          }
+        }
       }
       local = acLocalResults();
     }
@@ -7015,7 +7082,8 @@ function acShowArtists(extra) {
   if (!list.length) { acHide(); return; }
   acMode = 'artist'; acItems = list; acIndex = -1;
   acRender('artistInput');
-  acApplyGhost('artistInput', acItems[0].name);
+  const top = acItems[0];                                // variante de casse qui colle à ce qui est tapé (ex. NMIXX et non NMIXx)
+  acApplyGhost('artistInput', (top.names || []).find(n => n.startsWith(typed)) || top.name);
 }
 function acOnArtistInput() {
   acPrefetch();
