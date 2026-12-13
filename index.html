@@ -1417,12 +1417,12 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .card { content-visibility:visible; contain:layout style; }
 /* Réserve : effet « verre dépoli » SANS flou d'arrière-plan (le flou rendait le défilement saccadé) :
    fond quasi opaque + un seul halo lumineux qui couvre toute la réserve (imite la lumière diffusée par le flou) + fin liseré */
-.pool-container { --pool-halo:rgba(165,180,255,0.20); --pool-solid:rgba(255,255,255,0.91);
-  background:radial-gradient(120% 150% at 50% 0%, var(--pool-halo) 0%, rgba(129,140,248,0.08) 55%, transparent 100%), var(--pool-solid);
+.pool-container { --pool-halo:rgba(165,180,255,0.11); --pool-solid:rgba(255,255,255,0.95);
+  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, rgba(129,140,248,0.04) 60%, transparent 100%), var(--pool-solid);
   border:1px solid rgba(255,255,255,0.10);
-  box-shadow:0 -10px 40px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 40px -12px rgba(129,140,248,0.22); }
-body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.12); border:var(--card-border); box-shadow:0 -10px 40px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 40px -14px rgba(129,140,248,0.20); }
-body.dark .pool-container { --pool-solid:rgba(24,33,52,0.90); }
+  box-shadow:0 -10px 40px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 60px -10px rgba(129,140,248,0.12); }
+body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.07); border:var(--card-border); box-shadow:0 -10px 40px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 60px -12px rgba(129,140,248,0.10); }
+body.dark .pool-container { --pool-solid:rgba(24,33,52,0.945); }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
