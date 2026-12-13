@@ -17,7 +17,7 @@
   --bg-gradient: radial-gradient(circle at 10% 20%, rgba(239, 246, 255, 0.8) 0%, rgba(243, 244, 246, 0) 90%);
   --text-main: #1e293b;
   --text-muted: #64748b;
-  --card-bg: rgba(255, 255, 255, 0.85);
+  --card-bg: rgba(255, 255, 255, 0.85); --card-solid: #eef1f7;
   --card-border: 1px solid rgba(255, 255, 255, 0.6);
   --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
   --accent-primary: #6366f1;
@@ -36,7 +36,7 @@ body.dark {
   --bg-gradient: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #0f172a 70%);
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
-  --card-bg: rgba(30, 41, 59, 0.7);
+  --card-bg: rgba(30, 41, 59, 0.7); --card-solid: #1e293b;
   --card-border: 1px solid rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
 }
@@ -1232,18 +1232,21 @@ body.compact-active .card { contain-intrinsic-size:140px 70px; }
   .btn-group-label::after { margin-left:7px; }
 }
 /* ==== Cartes : petite mise à jour graphique ==== */
-.card { border-radius:18px; border:none; box-shadow:0 8px 18px rgba(0,0,0,0.32); }
-/* Contour « verre » (design A) : liseré dégradé qui passe du blanc à l'indigo puis au rose */
-.card::before { content:''; position:absolute; inset:0; border-radius:inherit; padding:2px; pointer-events:none; z-index:30;
-  background:linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(165,180,252,0.7) 35%, rgba(129,140,248,0.55) 68%, rgba(236,72,153,0.6) 100%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+/* Contour « verre » (design A) : liseré dégradé blanc -> indigo -> rose, dessiné SANS masque (beaucoup plus léger à faire défiler) :
+   la pochette (--cv) occupe l'intérieur, le dégradé n'est visible que dans la bordure de 2px. */
+.card { --ring:linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(165,180,252,0.7) 35%, rgba(129,140,248,0.55) 68%, rgba(236,72,153,0.6) 100%);
+  border-radius:18px; border:2px solid transparent; box-shadow:0 8px 18px rgba(0,0,0,0.32);
+  background-image:var(--cv, none), linear-gradient(var(--card-solid,#1e293b), var(--card-solid,#1e293b)), var(--ring); background-size:cover, 100% 100%, 100% 100%; background-position:center; background-repeat:no-repeat;
+  background-origin:padding-box, padding-box, border-box; background-clip:padding-box, padding-box, border-box; }
+/* la bordure de 2px décale l'intérieur : on rattrape pour que textes et badges restent exactement au même endroit */
+.card > * { margin:-2px; }
+.card > .card-overlay { width:calc(100% + 4px); }
+.card > .card-tools { width:calc(100% + 4px); height:calc(100% + 4px); }
 .card::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3; box-shadow:inset 0 0 16px rgba(129,140,248,0.3), inset 0 1px 0 rgba(255,255,255,0.28); }
-.card:hover::before { background:linear-gradient(135deg, #fff 0%, #a5b4fc 38%, #6366f1 72%, #ec4899 100%); }
-.card.selected::before { background:linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #6366f1 100%); }
-.card.is-uncertain { outline:none; box-shadow:0 0 0 1px rgba(245,158,11,0.65), 0 0 22px rgba(245,158,11,0.6); }
-.card.is-uncertain::before { background:linear-gradient(135deg, #fef3c7 0%, #fbbf24 42%, #f59e0b 100%); }
-.card.is-favorite { animation:none; box-shadow:0 0 0 1px rgba(236,72,153,0.65), 0 0 24px rgba(236,72,153,0.65); }
-.card.is-favorite::before { background:linear-gradient(135deg, #fff 0%, #f9a8d4 36%, #ec4899 100%); }
+.card:hover { --ring:linear-gradient(135deg, #fff 0%, #a5b4fc 38%, #6366f1 72%, #ec4899 100%); }
+.card.selected { --ring:linear-gradient(135deg, #c7d2fe 0%, #818cf8 50%, #6366f1 100%); }
+.card.is-uncertain { outline:none; box-shadow:0 0 0 1px rgba(245,158,11,0.65), 0 0 22px rgba(245,158,11,0.6); --ring:linear-gradient(135deg, #fef3c7 0%, #fbbf24 42%, #f59e0b 100%); }
+.card.is-favorite { animation:none; box-shadow:0 0 0 1px rgba(236,72,153,0.65), 0 0 24px rgba(236,72,153,0.65); --ring:linear-gradient(135deg, #fff 0%, #f9a8d4 36%, #ec4899 100%); }
 #tiers .card:hover:not(.dragging) { transform:scale(1.1) translateY(-4px); box-shadow:0 0 24px rgba(99,102,241,0.6), 0 16px 34px rgba(0,0,0,0.45); }
 #tiers .card.is-favorite:hover:not(.dragging) { box-shadow:0 0 30px rgba(236,72,153,0.8), 0 16px 34px rgba(0,0,0,0.45); }
 .card-overlay { font-family:'Inter', 'Outfit', sans-serif; padding:44px 10px 12px; background:linear-gradient(to top, rgba(8,8,18,0.92) 0%, rgba(8,8,18,0.72) 38%, rgba(8,8,18,0.25) 72%, transparent 100%); }
@@ -1410,18 +1413,8 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 /* ==== Favoris : liste d'origine ==== */
 .fav-src { display:inline-block; margin-top:3px; padding:1px 8px; border-radius:999px; background:rgba(99,102,241,0.18); color:var(--accent-primary); font-size:10px; font-weight:600; }
 .ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
-/* ==== Performance : liseré léger (sans masque), cartes indépendantes ==== */
-.card { content-visibility:visible; contain:layout paint style; box-shadow:0 0 0 1px rgba(0,0,0,0.35); }
-.card::before { display:none !important; }
-.card::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:30; box-shadow:inset 2px 2px 0 rgba(255,255,255,0.62), inset -2px -2px 0 rgba(236,72,153,0.5); }
-.card:hover::after { box-shadow:inset 2px 2px 0 #fff, inset -2px -2px 0 #ec4899; }
-.card.selected::after { box-shadow:inset 2px 2px 0 #c7d2fe, inset -2px -2px 0 #6366f1; }
-.card.is-favorite { box-shadow:0 0 14px rgba(236,72,153,0.6); }
-.card.is-favorite::after { box-shadow:inset 2px 2px 0 #fff, inset -2px -2px 0 #ec4899; }
-.card.is-uncertain { box-shadow:0 0 14px rgba(245,158,11,0.6); }
-.card.is-uncertain::after { box-shadow:inset 2px 2px 0 #fef3c7, inset -2px -2px 0 #f59e0b; }
-#tiers .card:hover:not(.dragging) { box-shadow:0 0 16px rgba(99,102,241,0.6); }
-#tiers .card.is-favorite:hover:not(.dragging) { box-shadow:0 0 18px rgba(236,72,153,0.75); }
+/* ==== Performance : cartes indépendantes (sans changer l'apparence) ==== */
+.card { content-visibility:visible; contain:layout style; }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
@@ -3375,7 +3368,7 @@ function applyIncomingDuoEdit(p) {
     s.artist = na; s.title = nt; s.youtubeUrl = url;
     const card = document.getElementById(`card-${s.id}`);
     const nc = safeUrl(p.cover);
-    if (nc) { s.cover = nc; if (card) card.style.backgroundImage = `url(${nc})`; }
+    if (nc) { s.cover = nc; if (card) card.style.setProperty('--cv', `url(${nc})`); }
     if (p.hasPreview === true) { s.previewUrl = safeUrl(p.previewUrl) || null; s.hasPreview = !!s.previewUrl; }
     if (card) {
       const strong = card.querySelector('.card-overlay strong');
@@ -3644,7 +3637,7 @@ function createRemoteCard(song) {
   card.dataset.remoteSongId = song.id;
   if (song.favorite) card.classList.add("is-favorite");
   if (song.uncertain) card.classList.add("is-uncertain");
-  card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
+  card.style.setProperty('--cv', `url(${safeUrl(song.cover)})`);
   card.title = `${song.artist} - ${song.title}`;
   if (song.youtubeUrl) card.onclick = () => window.open(song.youtubeUrl, '_blank');
   card.innerHTML = `
@@ -4592,7 +4585,7 @@ async function syncCovers() {
 
       const cardEl = document.getElementById(`card-${song.id}`);
       if(cardEl) {
-        cardEl.style.backgroundImage = `url(${safeUrl(song.cover)})`;
+        cardEl.style.setProperty('--cv', `url(${safeUrl(song.cover)})`);
         const playBtn = cardEl.querySelector('.card-play-btn');
         if(playBtn) {
           if (song.hasPreview === false && !playBtn.classList.contains('playing')) {
@@ -5792,7 +5785,7 @@ function createCard(song){
   if(song.uncertain) card.classList.add("is-uncertain");
   if(selectedIds.has(song.id)) card.classList.add("selected");
   card.draggable = !IS_COARSE;   // sur écran tactile : glisser-déposer géré par le moteur tactile
-  card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
+  card.style.setProperty('--cv', `url(${safeUrl(song.cover)})`);
 
   card.onclick = (e) => {
     if(e.target.closest('.card-play-btn') || e.target.closest('.card-tools')) return;
