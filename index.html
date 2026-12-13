@@ -7022,8 +7022,8 @@ async function acPick(i, ev) {
 // ==========================================
 // ALIMENTER LE CATALOGUE avec les artistes de tes tier lists (menu Outils > Catalogue)
 // ==========================================
-const CAT_IMP_KEY = 'ktier_cat_import_done';
-let catImp = { running: false, paused: false, queue: [], total: 0, done: 0, songs: 0, apple: 0, notFound: [], scope: 'current', status: '' };
+const CAT_IMP_KEY = 'ktier_cat_import_done2';
+let catImp = { running: false, paused: false, queue: [], total: 0, done: 0, songs: 0, cards: 0, apple: 0, notFound: [], scope: 'current', status: '' };
 function catSleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 function catImpDoneSet() { try { return new Set(JSON.parse(localStorage.getItem(CAT_IMP_KEY) || '[]')); } catch (e) { return new Set(); } }
 function catImpMarkDone(key) { const s = catImpDoneSet(); s.add(key); try { localStorage.setItem(CAT_IMP_KEY, JSON.stringify([...s])); } catch (e) {} }
@@ -7034,8 +7034,8 @@ async function catImpCollect() {
   sources.forEach(src => [...src.data.pool, ...src.data.tiers.flatMap(t => t.songs)].forEach(s => {
     const name = String(s.artist || '').trim(); if (!name) return;
     const info = acArtistInfo(name); if (!info.key) return;
-    let e = map.get(info.key); if (!e) { e = { key: info.key, name, count: 0 }; map.set(info.key, e); }
-    e.count++;
+    let e = map.get(info.key); if (!e) { e = { key: info.key, name, count: 0, cards: [] }; map.set(info.key, e); }
+    e.count++; e.cards.push({ title: s.title, cover: s.cover, previewUrl: s.previewUrl, youtubeUrl: s.youtubeUrl });
   }));
   const done = catImpDoneSet();
   return [...map.values()].filter(e => !done.has(e.key)).sort((a, b) => b.count - a.count);
@@ -7049,7 +7049,8 @@ function catImpRender() {
     <div class="stats-controls">${statsCanAll() ? `<button class="pill-toggle" onclick="catImpToggleScope()">${catImp.scope === 'current' ? '📄 Cette tier list' : '🗂️ Toutes mes tier lists'}${ICON.swap}</button>` : ''}</div>
     <div class="stat-row"><strong>État :</strong> <span>${esc(state)}</span></div>
     <div class="stat-row"><strong>Artistes traités :</strong> <span>${catImp.done} / ${catImp.total}</span></div>
-    <div class="stat-row"><strong>Chansons dans le catalogue (cette session) :</strong> <span>${catImp.songs}</span></div>
+    <div class="stat-row"><strong>Cartes de tes tier lists enregistrées (cette session) :</strong> <span>${catImp.cards}</span></div>
+    <div class="stat-row"><strong>Chansons Apple de ces artistes ajoutées (cette session) :</strong> <span>${catImp.songs}</span></div>
     <div class="stat-row"><strong>Requêtes Apple utilisées :</strong> <span>${catImp.apple}</span></div>
     <div class="cat-bar"><div class="cat-bar-fill" style="width:${pct}%"></div></div>
     ${catImp.notFound.length ? `<div class="stat-title" style="margin-top:14px;">Artistes non trouvés chez Apple (faute de frappe ?)</div><div class="cat-nf">${catImp.notFound.map(n => `<span>${esc(n)}</span>`).join('')}</div>` : ''}`;
@@ -7064,7 +7065,7 @@ async function openCatalogModal() {
 async function catImpToggleScope() {
   if (catImp.running) return;
   catImp.scope = catImp.scope === 'current' ? 'all' : 'current';
-  catImp.done = 0; catImp.songs = 0; catImp.apple = 0; catImp.notFound = [];
+  catImp.done = 0; catImp.songs = 0; catImp.cards = 0; catImp.apple = 0; catImp.notFound = [];
   catImp.queue = await catImpCollect(); catImp.total = catImp.queue.length;
   catImpRender();
 }
@@ -7075,6 +7076,32 @@ function catImpStartPause() {
   if (!catImp.running) { catImp.running = true; catImpLoop(); }
   catImpRender();
 }
+// Enregistre les cartes de l'utilisateur pour cet artiste : lien YouTube des cartes retrouvées chez Apple,
+// et les cartes venant d'Apple (pochette + extrait Apple) que le catalogue Apple de l'artiste ne listait pas.
+async function catImpSaveCards(a, entry) {
+  if (!a.cards || !a.cards.length) return 0;
+  const info = acArtistInfo(a.name);
+  const byKey = new Map(((entry && entry.items) || []).filter(it => it.aKey === a.key).map(it => [it.tKey, it]));
+  const official = ((entry && entry.items) || []).find(it => it.aKey === a.key);
+  const artistName = official ? official.artist : info.name;
+  const extra = [], seen = new Set(); let n = 0;
+  for (const c of a.cards) {
+    const title = cleanText(c.title || '', 160).trim(), tKey = acNorm(title);
+    if (!tKey || seen.has(tKey)) continue;
+    seen.add(tKey);
+    const yt = /^https:\/\/www\.youtube\.com\/watch\?v=[A-Za-z0-9_-]{11}$/.test(c.youtubeUrl || '') ? c.youtubeUrl : null;
+    const hit = byKey.get(tKey);
+    if (hit) { n++; if (yt && !hit.youtube) await catSetYoutube(a.key, tKey, yt); }
+    else if (/mzstatic\.com/.test(c.cover || '') && /(mzstatic|apple)\.com/.test(c.previewUrl || '')) {
+      extra.push({ aKey: a.key, tKey, artist: artistName, title, cover: c.cover, previewUrl: c.previewUrl, yt });   // carte créée depuis Apple : nom officiel
+    }
+  }
+  if (extra.length) {
+    await catSaveItems(extra);
+    for (const it of extra) { n++; if (it.yt) await catSetYoutube(it.aKey, it.tKey, it.yt); }
+  }
+  return n;
+}
 async function catImpLoop() {
   while (catImp.running && catImp.queue.length) {
     if (catImp.paused) { await catSleep(400); continue; }
@@ -7084,6 +7111,8 @@ async function catImpLoop() {
     const a = catImp.queue[0];
     const entry = await acLoadCatalog(a.name);
     if (Date.now() < acPausedUntil && !(entry && entry.apple)) continue;      // bloqué pendant la requête : on réessaiera
+    if (entry && entry.apple) await catSleep(1500);   // laisse l'enregistrement du catalogue Apple se terminer
+    catImp.cards += await catImpSaveCards(a, entry);
     catImp.queue.shift(); catImp.done++;
     if (!entry || entry.items.length === 0) catImp.notFound.push(a.name); else catImp.songs += entry.items.length;
     catImpMarkDone(a.key);
