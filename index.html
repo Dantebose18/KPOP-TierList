@@ -1402,7 +1402,7 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .td-ghost[data-count]::after { content:attr(data-count); position:absolute; right:-6px; top:-6px; min-width:24px; height:24px; padding:0 6px; display:flex; align-items:center; justify-content:center; border-radius:999px; background:var(--accent-gradient); color:#fff; font-size:12px; font-weight:700; z-index:40; }
 
 /* ==== Autocomplétion du titre ==== */
-.ac-list { position:fixed; z-index:2000; display:none; background:var(--bg-color); border:var(--card-border); border-radius:14px; box-shadow:0 18px 50px rgba(0,0,0,0.5); padding:6px; max-height:min(60vh, 420px); overflow-y:auto; overscroll-behavior:contain; }
+.ac-list { position:fixed; z-index:2000; display:none; background:linear-gradient(var(--card-bg), var(--card-bg)), var(--bg-color); border:var(--card-border); border-radius:14px; box-shadow:0 18px 50px rgba(0,0,0,0.5); padding:6px; max-height:min(60vh, 420px); overflow-y:auto; overscroll-behavior:contain; }
 .ac-item { display:flex; align-items:center; gap:12px; padding:8px 10px; border-radius:10px; cursor:pointer; }
 .ac-item:hover, .ac-item.active { background:rgba(99,102,241,0.16); }
 .ac-cover { width:42px; height:42px; border-radius:8px; flex:none; background:var(--accent-gradient) center/cover; }
@@ -1415,9 +1415,14 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .ac-initial { display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; color:#fff; }
 /* ==== Performance : cartes indépendantes (sans changer l'apparence) ==== */
 .card { content-visibility:visible; contain:layout style; }
-/* Réserve : effet « verre » SANS flou d'arrière-plan (le flou rendait le défilement saccadé) : fond quasi opaque, reflet en haut, liseré lumineux */
-.pool-container { background:linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 38%, rgba(99,102,241,0.07) 100%), var(--pool-bg);
-  box-shadow:0 -12px 40px rgba(0,0,0,0.28), 0 0 0 1px rgba(129,140,248,0.16), inset 0 1px 0 rgba(255,255,255,0.22), inset 0 0 28px rgba(129,140,248,0.10); }
+/* Réserve : effet « verre dépoli » SANS flou d'arrière-plan (le flou rendait le défilement saccadé) :
+   fond quasi opaque + un seul halo lumineux qui couvre toute la réserve (imite la lumière diffusée par le flou) + fin liseré */
+.pool-container { --pool-halo:rgba(165,180,255,0.20); --pool-solid:rgba(255,255,255,0.985);
+  background:radial-gradient(120% 150% at 50% 0%, var(--pool-halo) 0%, rgba(129,140,248,0.08) 55%, transparent 100%), var(--pool-solid);
+  border:1px solid rgba(255,255,255,0.10);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 40px -12px rgba(129,140,248,0.22); }
+body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.12); border:var(--card-border); box-shadow:0 -10px 40px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 40px -14px rgba(129,140,248,0.20); }
+body.dark .pool-container { --pool-solid:rgba(24,33,52,0.985); }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
@@ -7142,7 +7147,7 @@ async function acPick(i, ev) {
   let artist = it.artist;
   const saved = acSavedArtists().find(s => s.key === ka);
   if (saved) artist = saved.name;                               // ta graphie déjà utilisée dans tes saves
-  else if (kt && ((ka.includes(kt) && ka !== kt) || (it.collab && ka === kt))) artist = typed;  // featuring / collab : on garde l'artiste tapé
+  else if (kt && !it.collab && ka.includes(kt) && ka !== kt) artist = typed;  // sous-groupe / variante : on garde l'artiste tapé ; collab : nom officiel de la chanson
   const dup = findDuplicateSong(artist, it.title);
   if (dup) { warnDuplicate(artist, it.title, dup); return; }
   const btn = document.querySelector('.btn-primary');
