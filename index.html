@@ -1418,7 +1418,7 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 /* Réserve : même couleur et même cadre qu'une tier list (fond de carte posé sur le fond de page), donc invisible quand on est en bas du site.
    Sans flou d'arrière-plan (il rendait le défilement saccadé) : le fond est presque opaque et un halo très diffus imite le flou quand elle passe sur les tiers. */
 .pool-container { --pool-halo:rgba(165,180,255,0.025);
-  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, transparent 70%), linear-gradient(var(--card-bg), var(--card-bg)), color-mix(in srgb, var(--bg-color) 94%, transparent);
+  background:radial-gradient(150% 190% at 50% 35%, var(--pool-halo) 0%, transparent 70%), linear-gradient(var(--card-bg), var(--card-bg)), color-mix(in srgb, var(--bg-color) 88%, transparent);
   border:var(--card-border);
   box-shadow:0 -10px 40px rgba(0,0,0,0.12), 0 4px 20px rgba(0,0,0,0.03); }
 body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.03); box-shadow:0 -10px 40px rgba(0,0,0,0.08), 0 4px 20px rgba(0,0,0,0.03); }
