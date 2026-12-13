@@ -1417,12 +1417,12 @@ body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-beh
 .card { content-visibility:visible; contain:layout style; }
 /* Réserve : effet « verre dépoli » SANS flou d'arrière-plan (le flou rendait le défilement saccadé) :
    fond quasi opaque + un seul halo lumineux qui couvre toute la réserve (imite la lumière diffusée par le flou) + fin liseré */
-.pool-container { --pool-halo:rgba(165,180,255,0.20); --pool-solid:rgba(255,255,255,0.985);
+.pool-container { --pool-halo:rgba(165,180,255,0.20); --pool-solid:rgba(255,255,255,0.91);
   background:radial-gradient(120% 150% at 50% 0%, var(--pool-halo) 0%, rgba(129,140,248,0.08) 55%, transparent 100%), var(--pool-solid);
   border:1px solid rgba(255,255,255,0.10);
   box-shadow:0 -10px 40px rgba(0,0,0,0.16), inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 40px -12px rgba(129,140,248,0.22); }
 body:not(.dark) .pool-container { --pool-halo:rgba(129,140,248,0.12); border:var(--card-border); box-shadow:0 -10px 40px rgba(0,0,0,0.10), inset 0 1px 0 rgba(255,255,255,0.9), inset 0 0 40px -14px rgba(129,140,248,0.20); }
-body.dark .pool-container { --pool-solid:rgba(24,33,52,0.985); }
+body.dark .pool-container { --pool-solid:rgba(24,33,52,0.90); }
 body.touch-dragging .placeholder { animation:none; }
 
 /* ==== Autocomplétion : avatars d'artistes ==== */
@@ -6307,6 +6307,15 @@ async function addSong(){
     displayTitle = rawTitle + ` (feat. ${match[2].trim()})`;
   }
 
+  // La chanson est déjà dans le catalogue (collab tapée dans n'importe quel ordre, etc.) : on la prend telle quelle, comme si la suggestion était choisie.
+  try {
+    if (catOK() && currentUser) {
+      await Promise.all([acLoadCatalog(rawArtist), ...acMultiParts(rawArtist).map(x => acLoadCatalog(x))]);
+      const tk = acNorm(rawTitle), loc = acLocalResults() || [];
+      const hit = loc.find(it => (it.tKey || acNorm(it.title)) === tk || /^(feat|ft|with)/.test(((it.tKey || acNorm(it.title)).startsWith(tk) ? (it.tKey || acNorm(it.title)).slice(tk.length) : 'x')));
+      if (hit) { acItems = [hit]; await acPick(0); return; }
+    }
+  } catch (e) {}
   // Doublon ? On prévient et on annule avant toute recherche (aucun appel API).
   const dupWhere = findDuplicateSong(mainArtist, displayTitle);
   if (dupWhere) { warnDuplicate(mainArtist, displayTitle, dupWhere); return; }
@@ -7146,8 +7155,9 @@ async function acPick(i, ev) {
   const kt = acArtistInfo(typed).key, ka = it.aKey || acNorm(it.artist);
   let artist = it.artist;
   const saved = acSavedArtists().find(s => s.key === ka);
-  if (saved) artist = saved.name;                               // ta graphie déjà utilisée dans tes saves
-  else if (kt && !it.collab && ka.includes(kt) && ka !== kt) artist = typed;  // sous-groupe / variante : on garde l'artiste tapé ; collab : nom officiel de la chanson
+  if (it.collab) artist = it.artist;                           // collab : nom officiel de la chanson (jamais le nom d'un seul participant)
+  else if (saved) artist = saved.name;                         // ta graphie déjà utilisée dans tes saves
+  else if (kt && ka.includes(kt) && ka !== kt) artist = typed;  // sous-groupe / variante : on garde l'artiste tapé ; collab : nom officiel de la chanson
   const dup = findDuplicateSong(artist, it.title);
   if (dup) { warnDuplicate(artist, it.title, dup); return; }
   const btn = document.querySelector('.btn-primary');
