@@ -6785,7 +6785,7 @@ function acEnsureEl() {
 function acHasGhost(el) { return el._ghostStart != null && el.selectionStart === el._ghostStart && el.selectionEnd === el.value.length && el.value.length > el._ghostStart; }
 function acGet(id) { const el = document.getElementById(id); return acHasGhost(el) ? el.value.slice(0, el._ghostStart) : el.value; }
 function acClearGhost(id) { const el = document.getElementById(id); if (acHasGhost(el)) el.value = el.value.slice(0, el._ghostStart); el._ghostStart = null; }
-function acAcceptGhost(id) { const el = document.getElementById(id); el.setSelectionRange(el.value.length, el.value.length); el._ghostStart = null; }
+function acAcceptGhost(id) { const el = document.getElementById(id); if (acHasGhost(el) && el._ghostFull) el.value = el._ghostFull; el.setSelectionRange(el.value.length, el.value.length); el._ghostStart = null; }   // la saisie validée reprend la graphie officielle (les cartes gardent leur format)
 function acApplyGhost(id, full) {
   const el = document.getElementById(id);
   if (IS_COARSE || el._ghostOff || document.activeElement !== el || !full) return;
@@ -6793,12 +6793,17 @@ function acApplyGhost(id, full) {
   if (typed.length < 1 || full.length <= typed.length || full.slice(0, typed.length).toLowerCase() !== typed.toLowerCase()) return;
   const atEnd = (el.selectionStart === el.value.length && el.selectionEnd === el.value.length) || acHasGhost(el);
   if (!atEnd) return;
-  // ce qui est tapé reste tel quel ; si c'est en majuscules et que le nom n'a qu'une minuscule (NMIXx), on complète en majuscules
+  // le texte fantôme suit la casse tapée : minuscules -> minuscules, majuscules (2 lettres ou plus) -> majuscules, sinon graphie officielle.
+  // Seul l'affichage change : en validant (Tab, flèche droite, Entrée), c'est la graphie officielle qui est utilisée pour la carte.
   let rest = full.slice(typed.length);
-  const lows = (full.match(/\p{Ll}/gu) || []).length, ups = (full.match(/\p{Lu}/gu) || []).length;
-  if (typed === typed.toUpperCase() && /\p{L}/u.test(typed) && lows <= 1 && ups >= 3) rest = rest.toUpperCase();
-  if (id === 'titleInput') { el.value = full; el.setSelectionRange(typed.length, full.length); }   // titre : casse officielle de la chanson
-  else { el.value = typed + rest; el.setSelectionRange(typed.length, typed.length + rest.length); }
+  const letters = (typed.match(/\p{L}/gu) || []).length;
+  if (letters) {
+    if (typed === typed.toLowerCase()) rest = rest.toLowerCase();
+    else if (letters >= 2 && typed === typed.toUpperCase()) rest = rest.toUpperCase();
+    else if (/\p{Ll}/u.test(typed) && (rest.match(/\p{L}/gu) || []).length >= 2 && rest === rest.toUpperCase()) rest = rest.toLowerCase();   // « Nmi » + XX -> « Nmixx »
+  }
+  el.value = typed + rest; el.setSelectionRange(typed.length, typed.length + rest.length);
+  el._ghostFull = full;
   el._ghostStart = typed.length;
 }
 function acHide() { if (acListEl) acListEl.style.display = 'none'; acItems = []; acIndex = -1; }
@@ -7109,7 +7114,7 @@ function acShowArtists(extra) {
   acSavedArtists().filter(a => a.key.includes(k)).forEach(a => merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: a.count, cover: a.cover }));
   (extra || []).forEach(a => { if (a.key.includes(k) && !merged.has(a.key)) merged.set(a.key, { kind: 'artist', key: a.key, name: a.name, count: 0, cover: a.cover }); });
   catUnitIndex.forEach(u => { if (u.key.includes(k) && !merged.has(u.key)) merged.set(u.key, { kind: 'artist', key: u.key, name: u.full, count: 0, cover: '', sub: 'Sous-unité de ' + u.parent }); });
-  let list = [...merged.values()].filter(a => a.name !== typed);
+  let list = [...merged.values()];                       // l'artiste exact reste proposé (NMIXX tapé en majuscules aussi)
   list.sort((x, y) => ((y.key.startsWith(k) ? 1 : 0) - (x.key.startsWith(k) ? 1 : 0)) || (y.count - x.count) || x.name.localeCompare(y.name));
   list = list.slice(0, AC_SHOWN);
   if (!list.length) { acHide(); return; }
