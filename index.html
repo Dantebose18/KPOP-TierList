@@ -1350,16 +1350,32 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 
 
 /* Fenêtre « Sorties » : même emplacement que le sommaire ; grand écran = à sa place, sommaire décalé à gauche ; sinon = sous le sommaire */
-.rel-sidebar { display:none; position:fixed; z-index:100; flex-direction:column; overflow:hidden; top:calc(var(--header-height) + 126px + var(--banner-offset)); left:max(20px, calc(50vw - 930px)); width:min(250px, calc(50vw - 676px)); max-height:calc(100vh - 215px); background:var(--card-bg); border:var(--card-border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); backdrop-filter:blur(8px); transition:top .3s ease; }
+:root { --rel-w:min(300px, calc(50vw - 696px)); --rel-left:max(16px, calc(50vw - 680px - var(--rel-w))); }
+.rel-sidebar { display:none; position:fixed; z-index:100; flex-direction:column; overflow:hidden; top:calc(var(--header-height) + 126px + var(--banner-offset)); left:var(--rel-left); width:var(--rel-w); max-height:calc(100vh - 215px); background:var(--card-bg); border:var(--card-border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); backdrop-filter:blur(8px); transition:top .3s ease; }
 .rel-sidebar::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent-gradient); z-index:2; }
 .rel-bar { display:flex; align-items:center; gap:8px; padding:14px 12px 8px 16px; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
 .rel-bar .ico { width:14px; height:14px; color:var(--accent-primary); }
 .rel-close { margin-left:auto; width:22px; height:22px; padding:0; border:none; border-radius:50%; background:transparent; color:var(--text-muted); font-size:12px; cursor:pointer; box-shadow:none; transform:none; }
 .rel-close:hover { background:rgba(128,128,128,0.2); transform:none; box-shadow:none; }
+/* les boutons du site sont en flex : on centre explicitement le contenu (texte et croix) */
+.rel-act button, .rel-act a, .rel-x, .rel-close, .rel-chip, .rel-btn, .rel-sidebar button { justify-content:center; align-items:center; text-align:center; }
+.rel-x, .rel-close { display:flex; padding:0; line-height:1; gap:0; }
+.rel-act a { display:flex; justify-content:center; align-items:center; box-sizing:border-box; }
 @media (min-width: 1673px) { body.rel-dock .rel-sidebar { display:flex; } }
-body.rel-dock.stream-mode .rel-sidebar, body.rel-dock.stream-duo .rel-sidebar { display:none !important; }
-@media (max-width: 2200px) { body.rel-dock.twitch-visible .rel-sidebar, body.rel-dock.duo-active .rel-sidebar { display:none !important; } }
-@media (min-width: 2400px) { body.rel-wide .sommaire-sidebar { left:max(10px, calc(50vw - 1190px)); } }
+@media (max-width: 2200px) { body.rel-dock:not(.stream-mode).twitch-visible .rel-sidebar, body.rel-dock.duo-active .rel-sidebar { display:none !important; } }
+/* sommaire aligné sur la fenêtre Sorties quand elles sont l'une sous l'autre */
+body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--rel-left); width:var(--rel-w); }
+/* grand écran : Sorties à la place du sommaire, sommaire plus loin à gauche avec un vrai espace entre les deux */
+@media (min-width: 2540px) { body.rel-wide .sommaire-sidebar { left:calc(var(--rel-left) - 40px - 250px); width:250px; } }
+/* Mode stream : les Sorties passent avant le sommaire (qui est masqué tant qu'elles sont affichées) */
+@media (min-width: 1750px) {
+  body.stream-solo.rel-dock .sommaire-sidebar { display:none !important; }
+  body.stream-solo.rel-dock .rel-sidebar { display:flex; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
+}
+@media (min-width: 2540px) {
+  body.stream-duo.rel-dock .sommaire-sidebar { display:none !important; }
+  body.stream-duo.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
+}
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
 .rel-sort { display:inline-flex; gap:2px; }
 
@@ -4662,6 +4678,11 @@ async function relPasteClip() {
 async function relCopyScript() { try { await navigator.clipboard.writeText(REL_EXPORT_SCRIPT); showToast('Script copié : colle-le dans la console de la page Kpopping', '📋'); } catch (e) { showToast('Copie impossible', '⚠️'); } }
 function relToggle(k) { rel.opts[k] = !rel.opts[k]; relSave(); relRender(); }
 function relRemove(path) { if (!rel.removed.includes(path)) rel.removed.push(path); relSave(); relRender(); }
+function relQuit() {
+  if (!confirm('Quitter le mois en cours ? La liste importée (et ses vues) sera effacée de ce navigateur ; tu pourras en importer une autre.')) return;
+  rel.items = []; rel.removed = []; rel.views = {}; rel.month = ''; rel.exportedAt = '';
+  relSave(); relRender();
+}
 function relResetRemoved() { rel.removed = []; relSave(); relRender(); }
 function relCreate(path) {
   const it = rel.items.find(x => x.path === path); if (!it) return;
@@ -4755,7 +4776,7 @@ function relRender() {
     .map(([k, l, n]) => `<button class="rel-chip ${rel.opts[k] ? 'on' : ''}" onclick="relToggle('${k}')" title="${rel.opts[k] ? 'Masquées (clique pour les afficher)' : 'Affichées (clique pour les masquer)'}">${rel.opts[k] ? 'Masquer' : 'Afficher'} ${esc(l)}${rel.opts[k] && n ? ' (' + n + ')' : ''}</button>`).join('');
   let html = `<div class="rel-head"><div class="rel-title">${esc(relMonthLabel(rel.month))}</div><div class="rel-sub">${out.length} à écouter · ${rel.items.length} importées${hidden.removed ? ' · ' + hidden.removed + ' retirées' : ''}</div><div class="rel-chips">${chips}</div>` +
     `<div class="rel-chips"><button class="rel-chip ${byViews ? '' : 'on'}" onclick="relSetSort('date')">Par date</button><button class="rel-chip ${byViews ? 'on' : ''}" onclick="relSetSort('views')" title="Les plus vues d'abord">Par vues</button><button class="rel-chip" onclick="relFetchViews(true)" title="Actualiser le nombre de vues">↻ Vues</button></div>` +
-    `<div class="rel-btns"><button class="rel-btn" onclick="relPickFile()">Importer</button><button class="rel-btn" onclick="relPasteClip()">Coller</button>${hidden.removed ? '<button class="rel-btn" onclick="relResetRemoved()">Rétablir</button>' : ''}</div></div>`;
+    `<div class="rel-btns"><button class="rel-btn" onclick="relPickFile()">Importer</button><button class="rel-btn" onclick="relPasteClip()">Coller</button><button class="rel-btn" onclick="relQuit()" title="Fermer ce mois et revenir à l'import">Quitter le mois</button>${hidden.removed ? '<button class="rel-btn" onclick="relResetRemoved()">Rétablir</button>' : ''}</div></div>`;
   let lastDay = null;
   out.forEach(it => {
     if (!byViews && it.day !== lastDay) { lastDay = it.day; html += `<div class="rel-day">${esc(relDayLabel(it.day))}</div>`; }
@@ -4774,7 +4795,9 @@ function relSetSort(k) { rel.opts.sort = k; relSave(); relRender(); }
 // ---- Fenêtre « Sorties » : affichage, position, repli en fenêtre modale sur petit écran
 function relDockUsable() {
   const w = window.innerWidth, c = document.body.classList;
-  if (w <= 1672 || c.contains('stream-mode') || c.contains('stream-duo')) return false;
+  if (w <= 1672) return false;
+  if (c.contains('stream-duo')) return w >= 2540;     // duo : seulement à droite du tchat, s'il y a la place
+  if (c.contains('stream-mode')) return true;         // stream solo : sous la caméra, à la place du sommaire
   if (w <= 2200 && (c.contains('twitch-visible') || c.contains('duo-active'))) return false;
   return true;
 }
@@ -4792,11 +4815,11 @@ function relLayout() {
   if (!rs) return;
   const on = relShown() && relDockUsable();
   c.toggle('rel-dock', on);
-  const wide = on && window.innerWidth >= 2400;
+  const wide = on && window.innerWidth >= 2540 && !c.contains('stream-mode');
   c.toggle('rel-wide', wide);
   rs.style.top = ''; rs.style.maxHeight = '';
-  if (on && !wide && sb && getComputedStyle(sb).display !== 'none') {     // sous le sommaire
-    const top = Math.round(sb.getBoundingClientRect().bottom + 12);
+  if (on && !wide && !c.contains('stream-mode') && sb && getComputedStyle(sb).display !== 'none') {     // sous le sommaire
+    const top = Math.round(sb.getBoundingClientRect().bottom + 18);
     rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(160, window.innerHeight - top - 90) + 'px';
   }
   const st = document.getElementById('relStatus'); if (st) st.textContent = on ? 'ON' : 'OFF';
