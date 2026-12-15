@@ -1314,6 +1314,45 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 @media (max-width: 1750px) { #btn-stream-solo, #btn-stream-duo, #btn-stream-frames { display:none; } }
 @media (max-width: 1672px) { #btn-sommaire { display:none; } }
 
+
+/* ==== Sorties du mois (import Kpopping) ==== */
+.side-tabs { display:flex; gap:4px; padding:10px 10px 6px !important; }
+.side-tab { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; padding:7px 4px; white-space:nowrap; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--text-muted); font:inherit; font-size:10.5px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; cursor:pointer; box-shadow:none; transform:none; }
+.side-tab:hover { background:rgba(128,128,128,0.12); transform:none; box-shadow:none; }
+.side-tab.active { background:rgba(99,102,241,0.15); color:var(--accent-primary); border-color:rgba(99,102,241,0.35); }
+.side-tab .ico { width:13px; height:13px; }
+.rel-badge:not(:empty) { background:var(--accent-gradient); color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; letter-spacing:0; }
+.rel-pane { padding:4px 8px 10px; overflow-y:auto; }
+.rel-root { font-size:12px; }
+.rel-head { display:flex; flex-direction:column; gap:6px; margin:2px 2px 8px; }
+.rel-title { font-weight:700; font-size:13px; }
+.rel-sub { color:var(--text-muted); font-size:11px; }
+.rel-chips { display:flex; flex-wrap:wrap; gap:4px; }
+.rel-chip { padding:3px 8px; border-radius:999px; border:1px solid rgba(128,128,128,0.35); background:transparent; color:var(--text-muted); font:inherit; font-size:10.5px; font-weight:600; cursor:pointer; box-shadow:none; transform:none; }
+.rel-chip.on { background:rgba(99,102,241,0.18); color:var(--accent-primary); border-color:rgba(99,102,241,0.5); }
+.rel-chip:hover { transform:none; box-shadow:none; }
+.rel-btns { display:flex; flex-wrap:wrap; gap:4px; }
+.rel-btn { padding:5px 10px; border-radius:8px; font-size:11px; font-weight:600; box-shadow:none; transform:none; }
+.rel-day { margin:10px 2px 4px; font-size:10.5px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:var(--text-muted); }
+.rel-item { margin:0 0 8px; border-radius:12px; border:var(--card-border); background:rgba(128,128,128,0.06); overflow:hidden; }
+.rel-thumb { position:relative; aspect-ratio:16/9; background:#0b1020 center/cover no-repeat; cursor:pointer; overflow:hidden; }
+.rel-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+.rel-thumb iframe { position:absolute; inset:0; width:100%; height:100%; border:0; pointer-events:none; }
+.rel-nov { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--text-muted); font-size:11px; text-align:center; padding:8px; }
+.rel-type { position:absolute; left:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
+.rel-x { position:absolute; right:5px; top:5px; width:22px; height:22px; padding:0; border-radius:50%; border:none; background:rgba(0,0,0,0.6); color:#fff; font-size:12px; line-height:1; cursor:pointer; opacity:0; transition:opacity .15s; box-shadow:none; transform:none; }
+.rel-item:hover .rel-x, .rel-x:focus-visible { opacity:1; }
+.rel-x:hover { background:#ef4444; transform:none; }
+.rel-meta { padding:6px 9px 2px; line-height:1.25; }
+.rel-meta b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:0.03em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rel-meta span { display:block; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rel-act { display:flex; gap:4px; padding:4px 7px 8px; }
+.rel-act button, .rel-act a { flex:1; text-align:center; padding:5px 6px; border-radius:8px; font-size:11px; font-weight:600; text-decoration:none; box-shadow:none; transform:none; }
+.rel-act a { border:1px solid rgba(128,128,128,0.35); color:var(--text-main, inherit); }
+.rel-empty { margin:6px 4px; color:var(--text-muted); line-height:1.5; }
+.rel-empty ol { margin:6px 0 8px 18px; padding:0; }
+.rel-empty a.rel-bm { display:inline-block; margin:2px 0 6px; padding:6px 12px; border-radius:999px; background:var(--accent-gradient); color:#fff; font-weight:700; text-decoration:none; cursor:grab; }
+
 /* ==== Sommaire : nouveau design ==== */
 .sommaire-sidebar { border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
 .sommaire-sidebar::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent-gradient); z-index:2; }
@@ -1485,6 +1524,10 @@ body.touch-dragging .placeholder { animation:none; }
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
           Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
         </button>
+        <button onclick="relOpen()" title="Sorties du mois (import depuis Kpopping)" class="group-btn" id="btn-releases">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Sorties
+        </button>
         <button onclick="exportPng()" title="Exporter la Tier List en PNG" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           Export PNG
@@ -1635,6 +1678,14 @@ body.touch-dragging .placeholder { animation:none; }
       <button onclick="clearRequests()">Vider la liste</button>
       <button onclick="closeAllModals()">Fermer</button>
     </div>
+  </div>
+</div>
+
+<div id="releasesModal" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal-content" style="max-width:520px;">
+    <h2>Sorties du mois</h2>
+    <div class="modal-body-scroll" id="relModalBody"></div>
+    <div style="margin-top: 15px; text-align: right;"><button onclick="closeAllModals()">Fermer</button></div>
   </div>
 </div>
 
@@ -1897,8 +1948,12 @@ body.touch-dragging .placeholder { animation:none; }
 </div>
 
 <div class="sommaire-sidebar" id="sommaireSidebar">
-  <div class="sommaire-header"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire</div>
+  <div class="sommaire-header side-tabs">
+    <button type="button" class="side-tab active" id="sideTabToc" onclick="sideTab('toc')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire</button>
+    <button type="button" class="side-tab" id="sideTabRel" onclick="sideTab('rel')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>Sorties <span id="relBadge" class="rel-badge"></span></button>
+  </div>
   <div id="sommaireList" class="sommaire-list"></div>
+  <div id="relPane" class="rel-pane" style="display:none"></div>
 </div>
 
 <div class="twitch-sidebar hidden" id="twitchSidebar">
@@ -4492,6 +4547,200 @@ function applySommaire() {
   const st = document.getElementById('sommaireStatus'); if (st) st.textContent = sommaireOn ? 'ON' : 'OFF';
   const bt = document.getElementById('btn-sommaire'); if (bt) bt.classList.toggle('active-state', sommaireOn);
 }
+
+// ==== Sorties du mois : liste importée depuis Kpopping (script « kpopping-export.js » lancé par l'utilisateur sur la page du mois) ====
+const REL_KEY = 'ktier_releases_v1';
+const REL_EXPORT_SCRIPT = "(async () => { if (!/kpopping\\.com$/.test(location.hostname) || location.pathname !== '/calendar') { alert('Ouvrez d\\'abord le calendrier Kpopping du mois voulu (kpopping.com/calendar?month=AAAA-MM), puis relancez le script.'); return; } if (window.__ktExportRunning) { alert('Un export est déjà en cours sur cette page.'); return; } window.__ktExportRunning = true; const wait = ms => new Promise(r => setTimeout(r, ms)); const clean = s => (s || '').replace(/\\s+/g, ' ').trim(); const month = new URL(location.href).searchParams.get('month') || ''; const LIMIT = Number(window.__KT_LIMIT) || Infinity; const DELAY = Number(window.__KT_DELAY) || 900; const bar = document.createElement('div'); bar.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:12px;transform:translateX(-50%);padding:10px 18px;border-radius:999px;background:#111827;color:#fff;font:600 14px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4);border:1px solid #6366f1'; document.body.appendChild(bar); const say = t => { bar.textContent = 'K-TIER · ' + t; }; const entries = [], seen = new Set(); let day = null; for (const a of document.querySelectorAll('a[href*=\"?date=\"], a[href*=\"/musicalbum/\"]')) { const u = new URL(a.href, location.href); const d = u.searchParams.get('date'); if (d) { day = d; continue; } if (!u.pathname.startsWith('/musicalbum/') || seen.has(u.pathname)) continue; seen.add(u.pathname); const ps = a.querySelectorAll('p'); const title = clean(ps[0] && ps[0].textContent), artist = clean(ps[1] && ps[1].textContent); const type = clean(clean(a.innerText).replace(title, '').replace(artist, '')); entries.push({ path: u.pathname, day, title, artist, type }); } const todo = entries.slice(0, LIMIT); say(todo.length + ' sorties trouvées…'); async function readAlbum(path) { for (let attempt = 0; attempt < 3; attempt++) { try { const r = await fetch(path, { credentials: 'same-origin' }); const html = await r.text(); if (r.status !== 200 || /Just a moment/i.test(html.slice(0, 2000))) throw new Error('HTTP ' + r.status); const doc = new DOMParser().parseFromString(html, 'text/html'); const info = {}; for (const el of doc.querySelectorAll('p,span,div')) { if (el.children.length) continue; const k = clean(el.textContent).toLowerCase(); if (!['release date', 'label', 'type', 'languages'].includes(k) || info[k]) continue; const v = clean(el.nextElementSibling && el.nextElementSibling.textContent); if (v) info[k] = v; } const frames = [], ids = new Set(); for (const f of doc.querySelectorAll('iframe')) { const id = ((f.getAttribute('src') || f.getAttribute('data-src') || '').match(/embed\\/([A-Za-z0-9_-]{11})/) || [])[1]; if (!id) continue; let label = '', track = '', n = f; for (let i = 0; i < 6 && n && !label; i++) { n = n.parentElement; if (!n) break; const p = n.querySelector('p'); if (p && n.contains(f)) { label = clean(p.textContent); const prev = p.previousElementSibling; if (prev && /^H[1-4]$/.test(prev.tagName)) track = clean(prev.textContent); } } if (ids.has(id)) continue; ids.add(id); frames.push({ id, label: label.slice(0, 60), track: track.slice(0, 160) }); } const isMv = x => /title track mv|music video|\\bmv\\b/i.test(x.label) && !/teaser|trailer|highlight|behind|making|dance practice/i.test(x.label); const mv = frames.find(isMv) || null; return { ok: true, release: info['release date'] || '', pageType: info['type'] || '', languages: info['languages'] || '', label: info['label'] || '', mv: mv && mv.id, titleTrack: mv && mv.track || '', others: frames.filter(x => x !== mv).map(x => ({ id: x.id, label: x.label })) }; } catch (e) { if (attempt === 2) return { ok: false, error: String(e && e.message || e) }; await wait(1500 * (attempt + 1)); } } } const items = []; for (let i = 0; i < todo.length; i++) { const e = todo[i]; say((i + 1) + ' / ' + todo.length + ' · ' + e.artist); const d = await readAlbum(e.path); items.push(Object.assign({ url: location.origin + e.path }, e, d)); await wait(DELAY); } const out = { source: 'kpopping', month, exportedAt: new Date().toISOString(), count: items.length, errors: items.filter(x => !x.ok).length, items }; const json = JSON.stringify(out, null, 1); window.__ktExportResult = out; let copied = false; if (!window.__KT_NOFILE) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = 'ktier-sorties-' + (month || 'mois') + '.json'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {} try { await navigator.clipboard.writeText(json); copied = true; } catch (e) {} } say('terminé · ' + out.count + ' sorties' + (out.errors ? ' (' + out.errors + ' erreurs)' : '') + (copied ? ' · copié' : '')); window.__ktExportRunning = false; setTimeout(() => bar.remove(), 12000); })();";
+// Mentions de version / remix entre parenthèses : on les masque. La langue n'est JAMAIS un critère (une chanson japonaise originale reste).
+const REL_VER_RE = /[(\[]\s*[^()\[\]]*?\b(?:(?:japanese|japan|jp|jpn|english|eng|en|korean|kor|chinese|chn|spanish)\s*(?:ver\.?|version)|ver\.?|version|sped[\s-]*up|slowed|reverb|nightcore|instrumental|inst\.?|acoustic|remix|remaster(?:ed)?|karaoke|a\s*cappella)\b[^()\[\]]*[\)\]]/i;
+let rel = (() => {
+  try { const o = JSON.parse(localStorage.getItem(REL_KEY) || 'null'); if (o && Array.isArray(o.items)) { o.removed = Array.isArray(o.removed) ? o.removed : []; o.opts = Object.assign({ ost: true, ver: true, have: true }, o.opts || {}); return o; } } catch (e) {}
+  return { month: '', exportedAt: '', items: [], removed: [], opts: { ost: true, ver: true, have: true } };
+})();
+let relHover = { timer: null, thumb: null };
+function relSave() { try { localStorage.setItem(REL_KEY, JSON.stringify(rel)); } catch (e) {} }
+function relTrack(it) { return it.titleTrack || it.title; }
+function relIsOst(it) { return /^ost$/i.test(it.type) || /\bOST\b|original soundtrack/i.test(it.title); }
+function relIsVersion(it) { return REL_VER_RE.test(it.title) || REL_VER_RE.test(it.titleTrack || ''); }
+function relBase(t) { return acNorm(String(t || '').replace(/\s*[\(\[]\s*(?:feat|ft|featuring|with)\b[^)\]]*[\)\]]/ig, '')); }
+function relArtistKeys(a) { const ks = new Set(); [a].concat(acSplitArtists(a)).forEach(n => { const k = acArtistInfo(n).key; if (k) ks.add(k); }); return ks; }
+function relSameArtist(itemArtist, artist) {
+  const ak = acArtistInfo(artist).key; if (!ak) return false;
+  for (const k of relArtistKeys(itemArtist)) { if (k === ak || (Math.min(k.length, ak.length) >= 3 && (k.includes(ak) || ak.includes(k)))) return true; }
+  return false;
+}
+function relMatches(it, artist, title) {
+  const tb = relBase(title);
+  return !!tb && (tb === relBase(relTrack(it)) || tb === relBase(it.title)) && relSameArtist(it.artist, artist);
+}
+function relHaveMap() {                      // titre normalisé -> artistes de tes cartes
+  const m = new Map();
+  const add = s => { const k = relBase(s.title); if (!k) return; (m.get(k) || m.set(k, []).get(k)).push(s.artist); };
+  data.pool.forEach(add); data.tiers.forEach(t => t.songs.forEach(add));
+  return m;
+}
+function relHave(it, map) {
+  const l = (map.get(relBase(relTrack(it))) || []).concat(map.get(relBase(it.title)) || []);
+  return l.some(a => relSameArtist(it.artist, a));
+}
+function relVisible() {
+  const removed = new Set(rel.removed), map = rel.opts.have ? relHaveMap() : null;
+  const hidden = { ost: 0, ver: 0, have: 0, removed: 0 }, out = [];
+  for (const it of rel.items) {
+    if (removed.has(it.path)) { hidden.removed++; continue; }
+    if (rel.opts.ost && relIsOst(it)) { hidden.ost++; continue; }
+    if (rel.opts.ver && relIsVersion(it)) { hidden.ver++; continue; }
+    if (map && relHave(it, map)) { hidden.have++; continue; }
+    out.push(it);
+  }
+  return { out, hidden };
+}
+function relKnownYoutube(artist, title) {    // clip officiel connu par la liste : évite une recherche YouTube (quota)
+  const it = rel.items.find(x => x.mv && !rel.removed.includes(x.path) && relMatches(x, artist, title));
+  return it ? 'https://www.youtube.com/watch?v=' + it.mv : null;
+}
+function relOnSongAdded(artist, title) {     // carte créée -> la sortie correspondante quitte la liste
+  const hit = rel.items.find(x => !rel.removed.includes(x.path) && relMatches(x, artist, title));
+  if (!hit) return;
+  rel.removed.push(hit.path); relSave(); relRender();
+}
+function relSanitize(raw) {
+  let o; try { o = JSON.parse(raw); } catch (e) { throw new Error('Ce n\'est pas un fichier JSON valide.'); }
+  if (!o || typeof o !== 'object' || !Array.isArray(o.items)) throw new Error('Format inconnu : lance le script sur la page Kpopping du mois.');
+  if (o.items.length > 600) throw new Error('Trop de sorties (' + o.items.length + ').');
+  const month = /^\d{4}-\d{2}$/.test(o.month || '') ? o.month : '';
+  const items = [], seen = new Set();
+  o.items.forEach(x => {
+    if (!x || typeof x !== 'object') return;
+    const path = String(x.path || '');
+    if (!/^\/musicalbum\/[A-Za-z0-9._~%-]{1,160}$/.test(path) || seen.has(path)) return;
+    seen.add(path);
+    items.push({
+      path, day: /^\d{4}-\d{2}-\d{2}$/.test(x.day || '') ? x.day : '',
+      artist: cleanText(x.artist, 120).trim(), title: cleanText(x.title, 160).trim(), titleTrack: cleanText(x.titleTrack, 160).trim(),
+      type: cleanText(x.type || x.pageType, 30).trim(), languages: cleanText(x.languages, 40).trim(),
+      mv: /^[A-Za-z0-9_-]{11}$/.test(x.mv || '') ? x.mv : ''
+    });
+  });
+  const good = items.filter(x => x.artist && (x.title || x.titleTrack));
+  if (!good.length) throw new Error('Aucune sortie exploitable dans ce fichier.');
+  return { month, items: good, exportedAt: cleanText(o.exportedAt, 40) };
+}
+function relImport(raw) {
+  try {
+    const r = relSanitize(raw);
+    const same = r.month && r.month === rel.month;
+    rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt;
+    if (!same) rel.removed = [];
+    relSave(); relRender();
+    const v = relVisible();
+    showToast(`${r.items.length} sorties importées, ${v.out.length} à écouter après filtres`, '🎵');
+  } catch (e) { showToast(e.message || 'Import impossible', '⚠️'); }
+}
+function relPickFile() {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 3e6) { showToast('Fichier trop gros', '⚠️'); return; } const rd = new FileReader(); rd.onload = () => relImport(String(rd.result || '')); rd.readAsText(f); };
+  inp.click();
+}
+async function relPasteClip() {
+  try { relImport(await navigator.clipboard.readText()); } catch (e) { showToast('Le presse-papiers n\'est pas accessible : utilise « Fichier ».', '⚠️'); }
+}
+async function relCopyScript() { try { await navigator.clipboard.writeText(REL_EXPORT_SCRIPT); showToast('Script copié : colle-le dans la console de la page Kpopping', '📋'); } catch (e) { showToast('Copie impossible', '⚠️'); } }
+function relToggle(k) { rel.opts[k] = !rel.opts[k]; relSave(); relRender(); }
+function relRemove(path) { if (!rel.removed.includes(path)) rel.removed.push(path); relSave(); relRender(); }
+function relResetRemoved() { rel.removed = []; relSave(); relRender(); }
+function relCreate(path) {
+  const it = rel.items.find(x => x.path === path); if (!it) return;
+  document.getElementById('artistInput').value = it.artist;
+  document.getElementById('titleInput').value = relTrack(it);
+  closeAllModals();
+  addSong();                                  // même chemin que la saisie manuelle : le retrait se fait dans finalizeAndAddSong
+}
+function relStopPreview() {
+  clearTimeout(relHover.timer);
+  if (relHover.thumb) { const f = relHover.thumb.querySelector('iframe'); if (f) f.remove(); relHover.thumb = null; }
+}
+function relHoverIn(el) {
+  if (IS_COARSE) return;
+  const id = el.dataset.vid; if (!id) return;
+  clearTimeout(relHover.timer);
+  relHover.timer = setTimeout(() => {
+    relStopPreview();
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&modestbranding=1&start=40';
+    f.allow = 'autoplay; encrypted-media'; f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    el.appendChild(f); relHover.thumb = el;
+  }, 350);
+}
+function relDayLabel(d) {
+  const t = new Date(d + 'T12:00:00'); if (isNaN(t)) return d || 'Date inconnue';
+  return t.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function relMonthLabel(m) {
+  const t = new Date((m || '') + '-01T12:00:00'); if (isNaN(t)) return 'Sorties du mois';
+  const l = t.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return l.charAt(0).toUpperCase() + l.slice(1);
+}
+function relRoot() {
+  let r = document.getElementById('relRoot');
+  if (!r) { r = document.createElement('div'); r.id = 'relRoot'; r.className = 'rel-root'; (document.getElementById('relPane') || document.body).appendChild(r); }
+  return r;
+}
+function relRender() {
+  const root = relRoot(); relStopPreview();
+  const { out, hidden } = relVisible();
+  const badge = document.getElementById('relBadge'); if (badge) badge.textContent = rel.items.length ? String(out.length) : '';
+  if (!rel.items.length) {
+    root.innerHTML = '<div class="rel-empty"><b>Aucune liste importée.</b><ol><li>Ouvre le calendrier du mois sur Kpopping.</li><li>Lance le script d\'export (favori ci-dessous, ou bouton « Copier le script » puis colle-le dans la console).</li><li>Reviens ici et importe le fichier obtenu.</li></ol>' +
+      '<a class="rel-bm" id="relBm" href="#" title="Glisse ce bouton dans ta barre de favoris">K-TIER · export Kpopping</a>' +
+      '<div class="rel-btns"><button class="rel-btn" onclick="relCopyScript()">Copier le script</button><button class="rel-btn btn-primary" onclick="relPickFile()">Importer un fichier</button><button class="rel-btn" onclick="relPasteClip()">Coller</button></div></div>';
+    const bm = document.getElementById('relBm'); if (bm) { bm.setAttribute('href', 'javascript:' + encodeURIComponent(REL_EXPORT_SCRIPT)); bm.addEventListener('click', e => { e.preventDefault(); showToast('Glisse ce bouton dans ta barre de favoris, puis clique dessus sur Kpopping', 'ℹ️'); }); }
+    return;
+  }
+  const chips = [['ost', 'OST', hidden.ost], ['ver', 'Versions / remix', hidden.ver], ['have', 'Déjà ajoutées', hidden.have]]
+    .map(([k, l, n]) => `<button class="rel-chip ${rel.opts[k] ? 'on' : ''}" onclick="relToggle('${k}')" title="${rel.opts[k] ? 'Masquées (clique pour les afficher)' : 'Affichées (clique pour les masquer)'}">${rel.opts[k] ? 'Masquer' : 'Afficher'} ${esc(l)}${rel.opts[k] && n ? ' (' + n + ')' : ''}</button>`).join('');
+  let html = `<div class="rel-head"><div class="rel-title">${esc(relMonthLabel(rel.month))}</div><div class="rel-sub">${out.length} à écouter · ${rel.items.length} importées${hidden.removed ? ' · ' + hidden.removed + ' retirées' : ''}</div><div class="rel-chips">${chips}</div>` +
+    `<div class="rel-btns"><button class="rel-btn" onclick="relPickFile()">Importer</button><button class="rel-btn" onclick="relPasteClip()">Coller</button>${hidden.removed ? '<button class="rel-btn" onclick="relResetRemoved()">Rétablir</button>' : ''}</div></div>`;
+  let lastDay = null;
+  out.forEach(it => {
+    if (it.day !== lastDay) { lastDay = it.day; html += `<div class="rel-day">${esc(relDayLabel(it.day))}</div>`; }
+    const track = relTrack(it), q = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(it.artist + ' ' + track + ' MV');
+    const yt = it.mv ? 'https://www.youtube.com/watch?v=' + it.mv : q;
+    const thumb = it.mv ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${it.mv}/mqdefault.jpg">` : '<div class="rel-nov">Pas de clip trouvé</div>';
+    html += `<div class="rel-item" data-path="${esc(it.path)}"><div class="rel-thumb" ${it.mv ? `data-vid="${it.mv}"` : ''} data-yt="${esc(yt)}">${thumb}<span class="rel-type">${esc(it.type || '')}</span><button class="rel-x" data-x="${esc(it.path)}" title="Retirer de la liste" aria-label="Retirer">✕</button></div>` +
+      `<div class="rel-meta"><b title="${esc(it.artist)}">${esc(it.artist)}</b><span title="${esc(track)}">${esc(track)}</span></div>` +
+      `<div class="rel-act"><button class="btn-primary" data-create="${esc(it.path)}">Créer la carte</button><a href="${esc(yt)}" target="_blank" rel="noopener noreferrer">${it.mv ? 'Clip' : 'Chercher'}</a></div></div>`;
+  });
+  if (!out.length) html += '<div class="rel-empty">Plus rien à écouter avec ces filtres.</div>';
+  root.innerHTML = html;
+}
+function sideTab(which) {
+  const rel_ = which === 'rel';
+  const sb = document.getElementById('sommaireSidebar'); if (!sb) return;
+  document.getElementById('sommaireList').style.display = rel_ ? 'none' : '';
+  document.getElementById('relPane').style.display = rel_ ? '' : 'none';
+  document.getElementById('sideTabToc').classList.toggle('active', !rel_);
+  document.getElementById('sideTabRel').classList.toggle('active', rel_);
+  if (rel_) { const r = relRoot(), pane = document.getElementById('relPane'); if (r.parentElement !== pane) pane.appendChild(r); relRender(); }
+  else relStopPreview();
+  try { localStorage.setItem('ktier_side_tab', which); } catch (e) {}
+}
+function relOpen() {
+  const sb = document.getElementById('sommaireSidebar');
+  const visible = sb && sommaireOn && getComputedStyle(sb).display !== 'none';
+  if (visible) { sideTab('rel'); return; }
+  const body = document.getElementById('relModalBody'); body.appendChild(relRoot());   // écran étroit : même liste dans une fenêtre
+  document.getElementById('releasesModal').style.display = 'flex'; relRender();
+}
+document.addEventListener('click', e => {
+  const t = e.target;
+  const x = t.closest && t.closest('[data-x]'); if (x) { e.stopPropagation(); relRemove(x.dataset.x); return; }
+  const c = t.closest && t.closest('[data-create]'); if (c) { relCreate(c.dataset.create); return; }
+  const th = t.closest && t.closest('.rel-thumb[data-yt]'); if (th) { const u = th.dataset.yt; if (/^https:\/\/www\.youtube\.com\//.test(u)) window.open(u, '_blank', 'noopener'); }
+});
+document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
+document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
+document.addEventListener('DOMContentLoaded', () => { try { relRender(); if (localStorage.getItem('ktier_side_tab') === 'rel') sideTab('rel'); } catch (e) {} });
+
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
   localStorage.setItem('ktier_sommaire', sommaireOn ? 'on' : 'off');
@@ -6265,7 +6514,7 @@ async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, h
   if (!cover) cover = `https://ui-avatars.com/api/?name=${encodeURIComponent(mainArtist)}&background=random&color=fff&size=300&font-size=0.33`;
 
   const youtubeFallback = `https://www.youtube.com/results?search_query=${encodeURIComponent(mainArtist + " " + displayTitle + " official mv")}`;
-  const youtubeUrl = knownYoutube || (await findYoutubeVideoUrl(`${mainArtist} ${displayTitle} Official MV`)) || youtubeFallback;
+  const youtubeUrl = knownYoutube || (typeof relKnownYoutube === 'function' && relKnownYoutube(mainArtist, displayTitle)) || (await findYoutubeVideoUrl(`${mainArtist} ${displayTitle} Official MV`)) || youtubeFallback;
 
   const sessionId = getCurrentSessionId();
   const newSong = {
@@ -6275,6 +6524,7 @@ async function finalizeAndAddSong(mainArtist, displayTitle, cover, previewUrl, h
 
   data.pool.push(newSong);
   save();
+  try { if (typeof relOnSongAdded === 'function') relOnSongAdded(mainArtist, displayTitle); } catch (e) {}
 
   const poolEl = document.getElementById("pool");
   if (poolEl && (!sessionFilterId || sessionFilterId === sessionId)) {
