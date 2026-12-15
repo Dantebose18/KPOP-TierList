@@ -394,24 +394,6 @@ body.duo-active .scroll-top-btn { height: 34px; padding: 0 12px; font-size: 11px
 }
 .twitch-sidebar.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
 
-/* En mode multi, le panneau partenaire occupe la droite : le tchat Twitch
-   passe donc à gauche du sommaire au lieu de se superposer au panneau.
-   Sa hauteur est aussi réduite pour ne pas descendre jusqu'au bouton Édition. */
-body.duo-active .twitch-sidebar {
-  left: max(20px, calc(50vw - 1270px));
-  right: auto;
-  height: calc(100vh - 320px);
-}
-
-/* Le tchat Twitch et le mode multi passent avant le sommaire quand l'écran
-   n'est pas assez large pour garder une tier list de taille confortable
-   avec les trois panneaux affichés en même temps. */
-@media (max-width: 2200px) {
-  body.twitch-visible .sommaire-sidebar,
-  body.duo-active .sommaire-sidebar {
-    display: none !important;
-  }
-}
 .twitch-header {
   border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
@@ -1301,10 +1283,6 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
   body.stream-duo .cam-frame.cam2 { display:block; }
   body.stream-mode .twitch-sidebar { display:flex !important; }
   body.stream-mode .edit-fab, body.stream-mode .scroll-top-btn { display:none !important; }
-  /* Solo : le sommaire reste collé à la tier list, sous la caméra */
-  body.stream-solo .sommaire-sidebar { display:flex !important; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
-  /* Duo : plus de sommaire à gauche */
-  body.stream-duo .sommaire-sidebar { display:none !important; }
 }
 body.sommaire-off .sommaire-sidebar { display:none !important; }
 @media (max-width: 1750px) { #btn-stream-solo, #btn-stream-duo, #btn-stream-frames { display:none; } }
@@ -1357,37 +1335,9 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 .rel-act button, .rel-act a, .rel-x, .rel-close, .rel-chip, .rel-btn, .rel-sidebar button { justify-content:center; align-items:center; text-align:center; }
 .rel-x, .rel-close { display:flex; padding:0; line-height:1; gap:0; }
 .rel-act a { display:flex; justify-content:center; align-items:center; box-sizing:border-box; }
-@media (min-width: 1673px) { body.rel-dock .rel-sidebar { display:flex; } }
-@media (max-width: 2200px) { body.rel-dock:not(.stream-mode).twitch-visible .rel-sidebar, body.rel-dock.duo-active .rel-sidebar { display:none !important; } }
-/* sommaire aligné sur la fenêtre Sorties quand elles sont l'une sous l'autre */
-body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--rel-left); width:var(--rel-w); }
-/* grand écran : Sorties à la place du sommaire, sommaire plus loin à gauche avec un vrai espace entre les deux */
-/* ==== Mode stream : où vont le sommaire (S) et les Sorties (R) selon le tchat (C) ====
-   X = place du tchat, à droite de la tier list ; Y = à droite du tchat (≥ 2540 px) ; « cam » = sous la caméra 1.
-   Duo  : C+R : R en Y, S masqué | C seul : S en Y | R sans C : R en X, S en Y | ni C ni R : S en X
-   Solo : C+R : S et R sous la caméra (côte à côte ≥ 2540 px, sinon l'un sous l'autre) | C seul : S sous la caméra
-          R sans C : R en X, S sous la caméra | ni C ni R : S en X */
-@media (min-width: 1750px) {
-  body.stream-mode:not(.twitch-visible):not(.rel-dock) .sommaire-sidebar,
-  body.stream-mode:not(.twitch-visible).rel-dock .rel-sidebar {
-    display:flex !important; left:auto; right:max(20px, calc(50vw - 1000px)); width:320px;
-    top:calc(var(--header-height) + 126px + var(--banner-offset)); max-height:calc(100vh - 215px);
-  }
-  body.stream-mode:not(.twitch-visible) .rel-sidebar { right:max(20px, calc(50vw - 1000px)); }
-}
-@media (min-width: 2540px) {
-  body.stream-duo.twitch-visible .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; }
-  body.stream-duo.twitch-visible.rel-dock .sommaire-sidebar { display:none !important; }
-  body.stream-duo.twitch-visible.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
-  body.stream-duo:not(.twitch-visible).rel-dock .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; top:calc(var(--header-height) + 126px + var(--banner-offset)); max-height:calc(100vh - 215px); }
-  /* solo, tchat + sorties : côte à côte sous la caméra, sorties collées à la tier list */
-  body.stream-solo.twitch-visible.rel-dock .rel-sidebar { display:flex; left:calc(50vw - 680px - 300px); width:300px; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
-  body.stream-solo.twitch-visible.rel-dock .sommaire-sidebar { left:calc(50vw - 680px - 300px - 20px - 250px); width:250px; }
-}
-@media (min-width: 1750px) and (max-width: 2539px) {
-  body.stream-solo.twitch-visible.rel-dock .rel-sidebar { display:flex; }   /* position fixée par le script : sous le sommaire */
-}
-html body.sommaire-off.sommaire-off.sommaire-off.sommaire-off.sommaire-off.sommaire-off .sommaire-sidebar { display:none !important; }   /* sommaire masqué : prioritaire sur toutes les règles du mode stream */
+/* Placement des fenêtres latérales : décidé par le script (relLayout) ; data-dock = show | hide */
+.rel-sidebar[data-dock="show"] { display:flex; }
+body.dock-js .sommaire-sidebar[data-dock="hide"], body.dock-js .rel-sidebar[data-dock="hide"], body.dock-js .twitch-sidebar[data-dock="hide"] { display:none !important; }
 
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
 .rel-top { margin:2px 2px 8px; }
@@ -2013,9 +1963,9 @@ body.touch-dragging .placeholder { animation:none; }
 <div id="pageColumns">
   <div class="main">
     <div class="input-section">
-      <input type="text" id="artistInput" placeholder="Artiste (ex: NMIXX)">
+      <input type="text" id="artistInput" placeholder="Artiste (ex: I.O.I)">
       <div style="width:1px; background:var(--text-muted); opacity:0.2; margin: 5px 0;"></div>
-      <input type="text" id="titleInput" placeholder="Titre (ex: Dash)">
+      <input type="text" id="titleInput" placeholder="Titre (ex: Suddenly)">
       <button class="btn-primary" onclick="addSong()"><span>Ajouter</span><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
       <button class="input-icon-btn" id="manualLinkToggleBtn" onclick="toggleManualLinkField()" title="La recherche automatique ne trouve pas la chanson ? Donne le lien Apple Music">🔗</button>
     </div>
@@ -3200,7 +3150,8 @@ function measureDuoScrollbarWidth(panel, body) {
   return duoScrollbarWidth;
 }
 
-function layoutDuoPanel() {
+function layoutDuoPanel() { relLayout(); }
+function layoutDuoPanelCore() {
   const panel = document.getElementById('duoRemotePanel');
   const main = document.querySelector('.main');
   const body = document.getElementById('duoRemoteBody');
@@ -3221,13 +3172,16 @@ function layoutDuoPanel() {
   const viewportWidth = window.innerWidth;
   let available = viewportWidth - mainRect0.right - DUO_MAIN_GAP - DUO_EDGE_MARGIN;
 
-  if (available < duoWidthForCards(DUO_MIN_CARDS, chrome)) {
+  const reserve = (typeof dockReserve === 'number' ? dockReserve : 0);
+  let nWanted = DUO_MIN_CARDS; while (nWanted < DUO_MAX_CARDS && duoWidthForCards(nWanted + 1, chrome) <= available) nWanted++;
+  const targetRight = reserve ? duoWidthForCards(nWanted, chrome) + reserve : duoWidthForCards(DUO_MIN_CARDS, chrome);   // le panneau garde sa largeur ; la place des fenêtres est prise sur la tier list
+  if (available < targetRight) {
     // Pas assez de place avec la tier list à sa taille normale : on la
     // réduit à une largeur qui tombe pile sur un nombre entier de SES
     // propres cartes (140px), tout en libérant assez de place à droite
     // pour au moins DUO_MIN_CARDS cartes dans le panneau. Comme .main est
     // centrée, réduire sa largeur de X ne libère que X/2 à droite.
-    const neededOnRight = duoWidthForCards(DUO_MIN_CARDS, chrome);
+    const neededOnRight = targetRight;
     const missingOnRight = neededOnRight - available;
     const widthReductionNeeded = missingOnRight * 2;
     const rawTarget = Math.max(DUO_MAIN_MIN_WIDTH, mainRect0.width - widthReductionNeeded);
@@ -3248,7 +3202,7 @@ function layoutDuoPanel() {
   }
 
   const mainRect = main.getBoundingClientRect();
-  available = viewportWidth - mainRect.right - DUO_MAIN_GAP - DUO_EDGE_MARGIN;
+  available = viewportWidth - mainRect.right - DUO_MAIN_GAP - DUO_EDGE_MARGIN - reserve;
 
   if (available < duoWidthForCards(2, chrome)) { collapseToStacked(); return; }
 
@@ -3259,7 +3213,7 @@ function layoutDuoPanel() {
   const width = duoWidthForCards(n, chrome);
   const left = mainRect.right + DUO_MAIN_GAP;
 
-  if (left + width > viewportWidth - DUO_EDGE_MARGIN + 1 || n < 2) { collapseToStacked(); return; }
+  if (left + width > viewportWidth - DUO_EDGE_MARGIN - reserve + 1 || n < 2) { collapseToStacked(); return; }
 
   document.documentElement.style.setProperty('--duo-cols', n);
 
@@ -3415,6 +3369,12 @@ function listenDuoSession(code) {
     if (isDuoRemotePlayback) stopPreview(true);
   });
 
+  // Sorties du mois partagées : liste importée par le partenaire (ou envoyée à la connexion)
+  duoChannel.on('broadcast', { event: 'duo-releases' }, ({ payload }) => {
+    if (!payload || !currentUser || payload.from === currentUser.id || !payload.data) return;
+    relReceive(payload);
+  });
+
   duoChannel.subscribe();
 }
 
@@ -3450,6 +3410,7 @@ function addIncomingDuoSong(rawSong) {
 
   data.pool.push(newSong);
   save();
+  try { relOnSongAdded(song.artist, song.title); } catch (e) {}   // la sortie correspondante quitte aussi ma liste
 
   const poolEl = document.getElementById('pool');
   if (poolEl && (!sessionFilterId || sessionFilterId === newSong.sessionId)) {
@@ -3526,6 +3487,7 @@ async function handleDuoSessionRow(row) {
     setTimeout(layoutDuoPanel, 60);
   }
 
+  if (!wasActive) setTimeout(() => relBroadcast('sync'), 1500);   // chacun envoie sa liste du mois à l'autre
   await fetchDuoRemoteData();
 }
 
@@ -3666,6 +3628,7 @@ function resetDuoState() {
     panel.style.top = '';
   }
   resetDuoMainWidth();
+  setTimeout(() => { try { relLayout(); } catch (e) {} }, 0);
   const idle = document.getElementById('duoCreateIdle');
   const waiting = document.getElementById('duoCreateWaiting');
   if (idle) idle.style.display = 'block';
@@ -4686,9 +4649,30 @@ function relImport(raw) {
     rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt;
     if (!same) rel.removed = [];
     relSave(); try { localStorage.removeItem('ktier_rel_show'); } catch (e) {} relLayout(); relRender();
+    relBroadcast('import');
     const v = relVisible();
     showToast(`${r.items.length} sorties importées, ${v.out.length} à écouter après filtres`, '🎵');
   } catch (e) { showToast(e.message || 'Import impossible', '⚠️'); }
+}
+// ---- Partage en multi : la liste importée par l'un arrive chez l'autre ----
+function relBroadcast(kind) {
+  if (!duoChannel || duoState !== 'active' || !currentUser || !rel.items.length) return;
+  try { duoChannel.send({ type: 'broadcast', event: 'duo-releases', payload: { from: currentUser.id, kind, data: { source: 'kpopping', month: rel.month, exportedAt: rel.exportedAt, items: rel.items } } }); } catch (e) {}
+}
+function relReceive(payload) {
+  try {
+    const r = relSanitize(JSON.stringify(payload.data));
+    const mine = rel.items.length > 0, sameMonth = mine && r.month && r.month === rel.month;
+    if (payload.kind === 'sync' && mine && !sameMonth) return;              // synchro à la connexion : je n'écrase pas ma propre liste
+    if (sameMonth) {                                                        // même mois : on ajoute seulement les sorties qui me manquent
+      const have = new Set(rel.items.map(x => x.path)); const add = r.items.filter(x => !have.has(x.path));
+      if (!add.length) return;
+      rel.items = rel.items.concat(add).sort((a, b) => (a.day || '').localeCompare(b.day || ''));
+    } else { rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt; rel.removed = []; }
+    relSave(); try { localStorage.removeItem('ktier_rel_show'); } catch (e) {}
+    relLayout(); relRender();
+    showToast(`${duoPartnerName || 'Ton ami'} a partagé les sorties de ${relMonthLabel(rel.month)}.`, '🎵');
+  } catch (e) { console.warn('[Sorties] partage reçu ignoré :', e && e.message || e); }
 }
 function relPickFile() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
@@ -4821,93 +4805,178 @@ function relRender() {
 }
 function relSetSort(k) { rel.opts.sort = k; relUi.panel = null; relSave(); relRender(); }
 // ---- Fenêtre « Sorties » : affichage, position, repli en fenêtre modale sur petit écran
-function relDockUsable() {
-  const w = window.innerWidth, c = document.body.classList;
-  if (w <= 1672) return false;
-  if (c.contains('stream-mode') && w >= 1750) return c.contains('stream-duo') && c.contains('twitch-visible') ? w >= 2540 : true;   // voir la table des emplacements du mode stream
-  if (w <= 2200 && (c.contains('twitch-visible') || c.contains('duo-active'))) return false;
-  return true;
-}
 function relShown() { const v = localStorage.getItem('ktier_rel_show'); return v === null ? rel.items.length > 0 : v === 'on'; }
 function relTogglePanel(force) {
-  const on = typeof force === 'boolean' ? force : !(relShown() && relDockUsable());
-  if (on && !relDockUsable()) {      // écran trop étroit : même liste dans une fenêtre
-    document.getElementById('releasesModal').style.display = 'flex'; relRender(); return;
+  const wantOn = typeof force === 'boolean' ? force : !(relShown() && dockState.placed.rel);
+  try { localStorage.setItem('ktier_rel_show', wantOn ? 'on' : 'off'); } catch (e) {}
+  relLayout();
+  if (wantOn && !dockState.placed.rel) { document.getElementById('releasesModal').style.display = 'flex'; }   // pas la place sur le côté : même liste dans une fenêtre
+  relRender();
+}
+
+// ==== Placement des fenêtres latérales : Sorties > Sommaire > Tchat, jamais de superposition ====
+// Tout est décidé ici (même logique en mode normal, multi, stream solo/duo) : on teste toutes les répartitions gauche / droite / masqué
+// qui tiennent dans les marges, on garde celle qui montre le plus de fenêtres par ordre de priorité, puis on centre les fenêtres
+// dans leur marge (même espace côté tier list que côté bord de page).
+const DOCK_W = { rel: { ideal: 310, min: 260, max: 400 }, som: { ideal: 250, min: 230, max: 300 }, chat: { ideal: 320, min: 240, max: 420 } };
+const DOCK_MID = 24, DOCK_MIN_MARGIN = 14;
+const DOCK_WEIGHT = { rel: 1000, som: 100, chat: 10 };
+let dockState = { placed: { rel: false, som: false, chat: false }, plan: null };
+let dockReserve = 0, dockBusy = false, dockChatNote = false;
+const dockEl = k => document.getElementById(k === 'rel' ? 'relSidebar' : k === 'som' ? 'sommaireSidebar' : 'twitchSidebar');
+function dockProbe(id, top) {
+  let e = document.getElementById(id);
+  if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = 'position:fixed;left:0;width:0;height:0;visibility:hidden;pointer-events:none;top:' + top; document.body.appendChild(e); }
+  return e.getBoundingClientRect().top;
+}
+function dockEnabled() { return { rel: relShown(), som: sommaireOn, chat: twitchVisible && window.innerWidth > 1750 }; }
+function dockGeom() {
+  const c = document.body.classList, main = document.querySelector('.main'), w = window.innerWidth;
+  const cs = getComputedStyle(main), mr = main.getBoundingClientRect();
+  const contentL = mr.left + (parseFloat(cs.paddingLeft) || 0), contentR = mr.right - (parseFloat(cs.paddingRight) || 0);
+  const bR = document.body.getBoundingClientRect(), E = bR.left + document.body.clientWidth;
+  const panel = document.getElementById('duoRemotePanel');
+  const sidePanel = duoState === 'active' && panel && panel.style.display !== 'none' && panel.classList.contains('duo-sidebar-mode');
+  const rightStart = sidePanel ? panel.getBoundingClientRect().right : contentR;
+  const stream = c.contains('stream-mode') && w >= 1750, duoS = stream && c.contains('stream-duo'), solo = stream && c.contains('stream-solo');
+  const top0 = dockProbe('dockProbeTop', 'calc(var(--header-height) + 126px + var(--banner-offset))');
+  const leftTop = solo ? dockProbe('dockProbeCam', 'calc(var(--cam1-top) + var(--cam-h-est) + 2vh)') : top0;
+  return { E, contentL, contentR, rightStart, leftW: duoS ? 0 : contentL, rightW: E - rightStart, stream, duoS, solo, top0, leftTop, sidePanel };
+}
+// largeurs d'une rangée de colonnes dans une marge de largeur "zone" ; null si ça ne tient pas
+function dockWidths(cols, zone) {
+  const names = cols.map(c => c[0]), both = names.includes('chat') && names.includes('rel');
+  const spec = col => {
+    const sp = col.map(k => Object.assign({}, DOCK_W[k]));
+    if (both && col.includes('chat')) sp.forEach(x => { x.ideal = 260; });      // tchat un peu plus étroit quand il est à côté des Sorties
+    return { ideal: Math.max(...sp.map(x => x.ideal)), min: Math.max(...sp.map(x => x.min)), max: Math.max(...sp.map(x => x.max)) };
+  };
+  const sp = cols.map(spec), k = sp.length, avail = zone - 2 * DOCK_MIN_MARGIN - (k - 1) * DOCK_MID;
+  const sumMin = sp.reduce((t, x) => t + x.min, 0); if (sumMin > avail + 0.01) return null;
+  let w = sp.map(x => x.ideal); const sumIdeal = w.reduce((t, x) => t + x, 0);
+  if (sumIdeal > avail) {
+    const cap = sp.reduce((t, x) => t + (x.ideal - x.min), 0), deficit = sumIdeal - avail;
+    w = sp.map(x => x.ideal - (cap ? deficit * (x.ideal - x.min) / cap : 0));
+  } else {
+    const room = Math.max(0, avail - sumIdeal - 2 * (24 - DOCK_MIN_MARGIN)), cap = sp.reduce((t, x) => t + (x.max - x.ideal), 0);
+    if (cap > 0 && room > 0) w = sp.map(x => x.ideal + Math.min(x.max - x.ideal, room * (x.max - x.ideal) / cap));
   }
-  try { localStorage.setItem('ktier_rel_show', on ? 'on' : 'off'); } catch (e) {}
-  relLayout(); relRender();
+  return w.map(x => Math.floor(x));
+}
+function dockEval(a, stack, en, g) {
+  const L = ['rel', 'som', 'chat'].filter(k => a[k] === 'L'), R = ['chat', 'rel', 'som'].filter(k => a[k] === 'R');
+  if (L.length && g.leftW <= 0) return null;
+  const colsL = stack ? [['som', 'rel']].concat(L.filter(k => k !== 'rel' && k !== 'som').map(k => [k])) : L.map(k => [k]);
+  const colsR = R.map(k => [k]);
+  const wl = colsL.length ? dockWidths(colsL, g.leftW) : [], wr = colsR.length ? dockWidths(colsR, g.rightW) : [];
+  if (!wl || !wr) return null;
+  const availL = window.innerHeight - g.leftTop - (g.solo ? 20 : 90);
+  if (L.length && availL < 150) return null;
+  if (stack) { const est = data.tiers.length * 37 + 45; if (availL < est + 18 + 160) return null; }
+  let score = 0;
+  Object.keys(a).forEach(k => {
+    if (a[k] === 'X') return;
+    score += DOCK_WEIGHT[k];
+    const side = a[k];
+    if (k === 'chat') score += side === 'R' ? 3 : 0;
+    else if (k === 'rel') score += !g.stream ? (side === 'L' ? 1 : 0) : (en.chat ? (side === 'L' ? 1 : 0) : (side === 'R' ? 3 : 0));
+    else score += !g.stream ? (side === 'L' ? 2 : 0) : ((!en.chat && !en.rel) ? (side === 'R' ? 3 : 0) : (side === 'L' ? 2 : 0));
+  });
+  if (stack) score -= 0.5;
+  return { assign: a, stack, score, colsL, colsR, wl, wr };
+}
+function dockPlan(en, g) {
+  const names = ['rel', 'som', 'chat'].filter(k => en[k]), sides = ['L', 'R', 'X'];
+  let best = null;
+  for (let code = 0; code < Math.pow(3, names.length); code++) {
+    let t = code; const a = {}; names.forEach(n => { a[n] = sides[t % 3]; t = Math.floor(t / 3); });
+    for (const stack of [false, true]) {
+      if (stack && !(a.rel === 'L' && a.som === 'L')) continue;
+      const cand = dockEval(a, stack, en, g);
+      if (cand && (!best || cand.score > best.score)) best = cand;
+    }
+  }
+  return best || { assign: {}, stack: false, score: 0, colsL: [], colsR: [], wl: [], wr: [] };
+}
+function dockClear() {
+  document.body.classList.remove('dock-js', 'rel-dock');
+  ['rel', 'som', 'chat'].forEach(k => { const e = dockEl(k); if (!e) return; ['left', 'right', 'width', 'top', 'maxHeight', 'height'].forEach(p => { e.style[p] = ''; }); e.removeAttribute('data-dock'); });
+  dockState.placed = { rel: false, som: false, chat: false };
+  const st = document.getElementById('relStatus'); if (st) st.textContent = 'OFF';
+}
+function dockApply(plan, g, en) {
+  const P = { rel: false, som: false, chat: false }, c = document.body.classList;
+  ['rel', 'som', 'chat'].forEach(k => { const e = dockEl(k); if (!e) return; ['left', 'right', 'width', 'top', 'maxHeight', 'height'].forEach(p => { e.style[p] = ''; }); e.removeAttribute('data-dock'); });
+  const put = (k, left, width, top, maxH) => {
+    const e = dockEl(k); e.style.left = left + 'px'; e.style.right = 'auto'; e.style.width = width + 'px';
+    if (top !== null) e.style.top = top + 'px';
+    e.style.maxHeight = maxH; if (k === 'chat') e.style.height = maxH;
+    e.setAttribute('data-dock', 'show'); P[k] = true;
+  };
+  const fabRoom = (left, right) => !g.stream && (left < 150 || right > g.E - 110);   // bouton Édition en bas à gauche, bouton « haut de page » en bas à droite
+  const hMax = room => room ? 'calc(100vh - 285px)' : 'calc(100vh - 215px)';
+  if (plan.colsL.length) {                                      // gauche : de la colonne la plus proche de la tier list à la plus lointaine
+    const tot = plan.wl.reduce((t, x) => t + x, 0) + (plan.colsL.length - 1) * DOCK_MID, m = (g.leftW - tot) / 2;
+    let x = g.contentL - m;
+    plan.colsL.forEach((col, i) => {
+      const left = x - plan.wl[i]; x = left - DOCK_MID;
+      const top = g.solo ? g.leftTop : null;
+      const mh = g.solo ? Math.max(120, window.innerHeight - g.leftTop - 20) + 'px' : hMax(fabRoom(left, left + plan.wl[i]));
+      if (col.length === 1) put(col[0], left, plan.wl[i], top, mh);
+      else {                                                    // sommaire au-dessus, sorties dessous
+        put('som', left, plan.wl[i], top, mh);
+        const t2 = Math.round(dockEl('som').getBoundingClientRect().bottom + 18);
+        put('rel', left, plan.wl[i], t2, Math.max(150, window.innerHeight - t2 - (g.solo ? 20 : 90)) + 'px');
+      }
+    });
+  }
+  if (plan.colsR.length) {                                      // droite : de la colonne la plus proche de la tier list (ou du panneau multi) à la plus lointaine
+    const tot = plan.wr.reduce((t, x) => t + x, 0) + (plan.colsR.length - 1) * DOCK_MID, m = (g.rightW - tot) / 2;
+    let x = g.rightStart + m;
+    plan.colsR.forEach((col, i) => { put(col[0], x, plan.wr[i], null, hMax(fabRoom(x, x + plan.wr[i]))); x += plan.wr[i] + DOCK_MID; });
+  }
+  ['rel', 'som', 'chat'].forEach(k => { if (en[k] && !P[k]) { const e = dockEl(k); if (e) e.setAttribute('data-dock', 'hide'); } });
+  dockState.placed = P; dockState.plan = plan;
+  c.add('dock-js'); c.toggle('rel-dock', P.rel);
+  const st = document.getElementById('relStatus'); if (st) st.textContent = P.rel ? 'ON' : 'OFF';
+  const bt = document.getElementById('btn-releases'); if (bt) bt.classList.toggle('active-state', P.rel);
+  if (en.chat && !P.chat) { if (!dockChatNote) { dockChatNote = true; showToast('Tchat masqué : plus assez de place (les Sorties et le sommaire passent avant).', 'ℹ️'); } }
+  else dockChatNote = false;
+  relRoot();
 }
 function relLayout() {
-  const c = document.body.classList, sb = document.getElementById('sommaireSidebar'), rs = document.getElementById('relSidebar');
-  if (!rs || !sb) return;
-  const on = relShown() && relDockUsable(), stream = c.contains('stream-mode'), main = document.querySelector('.main');
-  c.toggle('rel-dock', on);
-  [sb, rs].forEach(e => { e.style.left = ''; e.style.width = ''; e.style.right = ''; });
-  rs.style.top = ''; rs.style.maxHeight = '';
-  // ---- mode stream : fenêtres à droite de la tier list (tchat / sorties / sommaire), centrées dans la marge droite ----
-  const chat = document.getElementById('twitchSidebar');
-  if (chat) { chat.style.right = ''; chat.style.left = ''; chat.style.width = ''; }
-  if (stream && window.innerWidth >= 1750 && main) {
-    const C = c.contains('twitch-visible'), duo = c.contains('stream-duo'), w = window.innerWidth;
-    const sOn = sommaireOn, wideOk = w >= 2540;
-    let plan = [];                                    // de la tier list vers le bord droit : [élément, largeur voulue]
-    if (duo) {
-      if (C && on) plan = [[chat, 260], [rs, 310]];
-      else if (C) plan = sOn && wideOk ? [[chat, 300], [sb, 250]] : [[chat, 380]];
-      else if (on) plan = sOn && wideOk ? [[rs, 310], [sb, 250]] : [[rs, 380]];
-      else if (sOn) plan = [[sb, 380]];
-    } else {
-      if (C) plan = [[chat, 380]];
-      else if (on) plan = [[rs, 380]];
-      else if (sOn) plan = [[sb, 380]];
-    }
-    if (plan.length) {
-      const cs = getComputedStyle(main), contentRight = main.getBoundingClientRect().right - (parseFloat(cs.paddingRight) || 0);
-      const bR = document.body.getBoundingClientRect(), edge = bR.left + document.body.clientWidth;      // bord droit de la page : là où commence la barre de défilement
-      const regionW = edge - contentRight, MID = 24;
-      let total = plan.reduce((t, x) => t + x[1], 0) + (plan.length - 1) * MID;
-      const k = total > regionW - 32 ? (regionW - 32 - (plan.length - 1) * MID) / (total - (plan.length - 1) * MID) : 1;
-      if (k > 0.6) {
-        const ws = plan.map(x => Math.floor(x[1] * Math.min(1, k)));
-        total = ws.reduce((t, x) => t + x, 0) + (plan.length - 1) * MID;
-        const m = (regionW - total) / 2;                // marge identique côté tier list et côté bord de page
-        let right = m;
-        for (let i = plan.length - 1; i >= 0; i--) {
-          const e = plan[i][0]; e.style.left = 'auto'; e.style.right = right + 'px'; e.style.width = ws[i] + 'px';
-          right += ws[i] + MID;
+  if (dockBusy) return; dockBusy = true;
+  try {
+    if (!dockEl('rel') || !dockEl('som') || !document.querySelector('.main')) return;
+    if (window.innerWidth <= 1672) { dockClear(); layoutDuoPanelCore(); return; }
+    document.body.classList.add('dock-js');
+    dockReserve = 0;
+    layoutDuoPanelCore();
+    const en = dockEnabled();
+    let g = dockGeom(), plan = dockPlan(en, g);
+    // Panneau multi : si les fenêtres prioritaires (Sorties, puis sommaire) ne tiennent pas à côté, on libère de la place à droite
+    // en réduisant la tier list (jamais le panneau multi, sauf en dernier recours) ; le tchat, lui, n'est jamais une raison de la réduire.
+    const placedAll = (pl, ks) => ks.every(k => pl.assign[k] === 'L' || pl.assign[k] === 'R');
+    if (duoState === 'active') {
+      const want = ['rel', 'som'].filter(k => en[k]);
+      if (want.length && !placedAll(plan, want)) {
+        const pnl = document.getElementById('duoRemotePanel'), panelW0 = pnl ? pnl.getBoundingClientRect().width : 0;
+        let done = false;
+        for (const keepPanel of [true, false]) {            // 1) panneau multi intact ; 2) sinon, en dernier recours, on le réduit aussi
+          for (let n = want.length; n >= 1 && !done; n--) {
+            const sub = want.slice(0, n);
+            dockReserve = sub.reduce((t, k) => t + DOCK_W[k].min, 0) + (n - 1) * DOCK_MID + 2 * DOCK_MIN_MARGIN;
+            layoutDuoPanelCore(); g = dockGeom(); const p2 = dockPlan(en, g);
+            const pw = pnl ? pnl.getBoundingClientRect().width : 0;
+            if (placedAll(p2, sub) && (!keepPanel || pw >= panelW0 - 1)) { plan = p2; done = true; }
+          }
+          if (done) break;
         }
-        const outer = plan[plan.length - 1][0], dx = (edge - m) - outer.getBoundingClientRect().right;   // le « right » des éléments fixes ne part pas toujours du même bord : on corrige l'écart mesuré
-        if (Math.abs(dx) > 0.5) plan.forEach(x => { x[0].style.right = (parseFloat(x[0].style.right) - dx) + 'px'; });
+        if (!done) { dockReserve = 0; layoutDuoPanelCore(); g = dockGeom(); plan = dockPlan(en, g); }
       }
     }
-  }
-  if (on && stream && c.contains('stream-solo') && c.contains('twitch-visible') && window.innerWidth < 2540 && getComputedStyle(sb).display !== 'none') {   // solo : sorties sous le sommaire, sous la caméra
-    const r = sb.getBoundingClientRect(), top = Math.round(r.bottom + 18);
-    rs.style.left = r.left + 'px'; rs.style.width = r.width + 'px'; rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(120, window.innerHeight - top - 20) + 'px';
-  }
-  const mainLeft = main ? main.getBoundingClientRect().left + (parseFloat(getComputedStyle(main).paddingLeft) || 0) : 0;   // bord gauche réel des tier lists (marge intérieure comprise)
-  let wide = false;
-  if (on && !stream && mainLeft > 0) {
-    const SW = 250, MID = 40;
-    const W = Math.min(330, mainLeft - 2 * 16 - MID - SW);
-    if (W >= 260) {          // grand écran : [sommaire] [sorties] [tier list], même marge à gauche du sommaire qu'entre les sorties et la tier list
-      wide = true;
-      const m = (mainLeft - (SW + MID + W)) / 2;
-      sb.style.left = m + 'px'; sb.style.width = SW + 'px';
-      rs.style.left = (m + SW + MID) + 'px'; rs.style.width = W + 'px';
-    } else {                 // sinon : l'un sous l'autre, centrés dans la marge
-      const w = Math.min(300, mainLeft - 32), m = (mainLeft - w) / 2;
-      if (w >= 140) { sb.style.left = m + 'px'; sb.style.width = w + 'px'; rs.style.left = m + 'px'; rs.style.width = w + 'px'; }
-      if (getComputedStyle(sb).display !== 'none') {
-        const top = Math.round(sb.getBoundingClientRect().bottom + 18);
-        rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(160, window.innerHeight - top - 90) + 'px';
-      }
-    }
-  }
-  c.toggle('rel-wide', wide);
-  const st = document.getElementById('relStatus'); if (st) st.textContent = on ? 'ON' : 'OFF';
-  const bt = document.getElementById('btn-releases'); if (bt) bt.classList.toggle('active-state', on);
-  relRoot();
+    dockApply(plan, g, en);
+  } finally { dockBusy = false; }
 }
 window.addEventListener('resize', () => { try { relLayout(); } catch (e) {} });
 document.addEventListener('transitionend', e => { if (e.target && (e.target.id === 'sommaireSidebar')) { try { relLayout(); } catch (er) {} } });
