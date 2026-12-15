@@ -1366,7 +1366,6 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 /* sommaire aligné sur la fenêtre Sorties quand elles sont l'une sous l'autre */
 body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--rel-left); width:var(--rel-w); }
 /* grand écran : Sorties à la place du sommaire, sommaire plus loin à gauche avec un vrai espace entre les deux */
-@media (min-width: 2540px) { body.rel-wide .sommaire-sidebar { left:calc(var(--rel-left) - 40px - 250px); width:250px; } }
 /* Mode stream : les Sorties passent avant le sommaire (qui est masqué tant qu'elles sont affichées) */
 @media (min-width: 1750px) {
   body.stream-solo.rel-dock .sommaire-sidebar { display:none !important; }
@@ -1377,7 +1376,13 @@ body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--re
   body.stream-duo.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
 }
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
-.rel-sort { display:inline-flex; gap:2px; }
+.rel-top { margin:2px 2px 8px; }
+.rel-tabs { display:flex; gap:6px; }
+.rel-tab { flex:1; padding:6px 8px; border-radius:10px; border:1px solid rgba(128,128,128,0.35); background:transparent; color:var(--text-main); font:inherit; font-size:11.5px; font-weight:700; cursor:pointer; box-shadow:none; transform:none; justify-content:center; gap:4px; }
+.rel-tab.on { background:rgba(99,102,241,0.18); border-color:rgba(99,102,241,0.5); color:var(--accent-primary); }
+.rel-tab:hover { transform:none; box-shadow:none; }
+.rel-caret { font-size:9px; opacity:0.7; }
+.rel-drop { padding:6px; border-radius:10px; background:rgba(128,128,128,0.08); }
 
 /* ==== Sommaire : nouveau design ==== */
 .sommaire-sidebar { border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
@@ -4587,6 +4592,8 @@ let rel = (() => {
   return { month: '', exportedAt: '', items: [], removed: [], views: {}, opts: { ost: true, ver: true, have: true, sort: 'date' } };
 })();
 let relHover = { timer: null, thumb: null };
+let relUi = { panel: null };
+function relPanel(k) { relUi.panel = relUi.panel === k ? null : k; relRender(); }
 function relSave() { try { localStorage.setItem(REL_KEY, JSON.stringify(rel)); } catch (e) {} }
 function relTrack(it) { return it.titleTrack || it.title; }
 function relIsOst(it) { return /^ost$/i.test(it.type) || /\bOST\b|original soundtrack/i.test(it.title); }
@@ -4766,17 +4773,22 @@ function relRender() {
   const badge = document.getElementById('relBadge'); if (badge) badge.textContent = rel.items.length ? String(out.length) : '';
   const byViews = rel.opts.sort === 'views';
   if (!rel.items.length) {
-    root.innerHTML = '<div class="rel-empty"><b>Aucune liste importée.</b><ol><li>Ouvre le calendrier du mois sur Kpopping.</li><li>Lance le script d\'export (favori ci-dessous, ou bouton « Copier le script » puis colle-le dans la console).</li><li>Reviens ici et importe le fichier obtenu.</li></ol>' +
+    root.innerHTML = '<div class="rel-btns rel-top"><button class="rel-btn btn-primary" onclick="relPickFile()">Importer un fichier</button><button class="rel-btn" onclick="relPasteClip()">Coller</button></div>' +
+      '<div class="rel-empty"><b>Aucune liste importée.</b><ol><li>Ouvre le calendrier du mois sur Kpopping.</li><li>Lance le script d\'export (favori ci-dessous, ou bouton « Copier le script » puis colle-le dans la console).</li><li>Reviens ici et importe le fichier obtenu.</li></ol>' +
       '<a class="rel-bm" id="relBm" href="#" title="Glisse ce bouton dans ta barre de favoris">K-TIER · export Kpopping</a>' +
-      '<div class="rel-btns"><button class="rel-btn" onclick="relCopyScript()">Copier le script</button><button class="rel-btn btn-primary" onclick="relPickFile()">Importer un fichier</button><button class="rel-btn" onclick="relPasteClip()">Coller</button></div></div>';
+      '<div class="rel-btns"><button class="rel-btn" onclick="relCopyScript()">Copier le script</button></div></div>';
     const bm = document.getElementById('relBm'); if (bm) { bm.setAttribute('href', 'javascript:' + encodeURIComponent(REL_EXPORT_SCRIPT)); bm.addEventListener('click', e => { e.preventDefault(); showToast('Glisse ce bouton dans ta barre de favoris, puis clique dessus sur Kpopping', 'ℹ️'); }); }
     return;
   }
+  const nOn = ['ost', 'ver', 'have'].filter(k => rel.opts[k]).length, pn = relUi.panel;
   const chips = [['ost', 'OST', hidden.ost], ['ver', 'Versions / remix', hidden.ver], ['have', 'Déjà ajoutées', hidden.have]]
-    .map(([k, l, n]) => `<button class="rel-chip ${rel.opts[k] ? 'on' : ''}" onclick="relToggle('${k}')" title="${rel.opts[k] ? 'Masquées (clique pour les afficher)' : 'Affichées (clique pour les masquer)'}">${rel.opts[k] ? 'Masquer' : 'Afficher'} ${esc(l)}${rel.opts[k] && n ? ' (' + n + ')' : ''}</button>`).join('');
-  let html = `<div class="rel-head"><div class="rel-title">${esc(relMonthLabel(rel.month))}</div><div class="rel-sub">${out.length} à écouter · ${rel.items.length} importées${hidden.removed ? ' · ' + hidden.removed + ' retirées' : ''}</div><div class="rel-chips">${chips}</div>` +
-    `<div class="rel-chips"><button class="rel-chip ${byViews ? '' : 'on'}" onclick="relSetSort('date')">Par date</button><button class="rel-chip ${byViews ? 'on' : ''}" onclick="relSetSort('views')" title="Les plus vues d'abord">Par vues</button><button class="rel-chip" onclick="relFetchViews(true)" title="Actualiser le nombre de vues">↻ Vues</button></div>` +
-    `<div class="rel-btns"><button class="rel-btn" onclick="relPickFile()">Importer</button><button class="rel-btn" onclick="relPasteClip()">Coller</button><button class="rel-btn" onclick="relQuit()" title="Fermer ce mois et revenir à l'import">Quitter le mois</button>${hidden.removed ? '<button class="rel-btn" onclick="relResetRemoved()">Rétablir</button>' : ''}</div></div>`;
+    .map(([k, l, n]) => `<button class="rel-chip ${rel.opts[k] ? 'on' : ''}" onclick="relToggle('${k}')" title="${rel.opts[k] ? 'Masquées (clique pour les afficher)' : 'Affichées (clique pour les masquer)'}">${rel.opts[k] ? 'Masquer' : 'Afficher'} ${esc(l)}${rel.opts[k] && n ? ' (' + n + ')' : ''}</button>`).join('') +
+    (hidden.removed ? `<button class="rel-chip" onclick="relResetRemoved()">Rétablir les ${hidden.removed} retirées</button>` : '');
+  const sorts = `<button class="rel-chip ${byViews ? '' : 'on'}" onclick="relSetSort('date')">Par date</button><button class="rel-chip ${byViews ? 'on' : ''}" onclick="relSetSort('views')" title="Les plus vues d'abord">Par vues</button><button class="rel-chip" onclick="relFetchViews(true)" title="Redemander le nombre de vues">↻ Actualiser les vues</button>`;
+  let html = `<div class="rel-btns rel-top"><button class="rel-btn" onclick="relQuit()" title="Fermer ce mois et revenir à l'import">Quitter le mois</button></div>` +
+    `<div class="rel-head"><div class="rel-title">${esc(relMonthLabel(rel.month))}</div><div class="rel-sub">${out.length} à écouter · ${rel.items.length} importées${hidden.removed ? ' · ' + hidden.removed + ' retirées' : ''}</div>` +
+    `<div class="rel-tabs"><button class="rel-tab ${pn === 'filter' ? 'on' : ''}" onclick="relPanel('filter')">Filtrer${nOn ? ' · ' + nOn : ''} <span class="rel-caret">${pn === 'filter' ? '▴' : '▾'}</span></button><button class="rel-tab ${pn === 'sort' ? 'on' : ''}" onclick="relPanel('sort')">Trier · ${byViews ? 'vues' : 'date'} <span class="rel-caret">${pn === 'sort' ? '▴' : '▾'}</span></button></div>` +
+    (pn === 'filter' ? `<div class="rel-chips rel-drop">${chips}</div>` : '') + (pn === 'sort' ? `<div class="rel-chips rel-drop">${sorts}</div>` : '') + `</div>`;
   let lastDay = null;
   out.forEach(it => {
     if (!byViews && it.day !== lastDay) { lastDay = it.day; html += `<div class="rel-day">${esc(relDayLabel(it.day))}</div>`; }
@@ -4791,7 +4803,7 @@ function relRender() {
   root.innerHTML = html;
   setTimeout(relFetchViews, 0);
 }
-function relSetSort(k) { rel.opts.sort = k; relSave(); relRender(); }
+function relSetSort(k) { rel.opts.sort = k; relUi.panel = null; relSave(); relRender(); }
 // ---- Fenêtre « Sorties » : affichage, position, repli en fenêtre modale sur petit écran
 function relDockUsable() {
   const w = window.innerWidth, c = document.body.classList;
@@ -4812,16 +4824,31 @@ function relTogglePanel(force) {
 }
 function relLayout() {
   const c = document.body.classList, sb = document.getElementById('sommaireSidebar'), rs = document.getElementById('relSidebar');
-  if (!rs) return;
-  const on = relShown() && relDockUsable();
+  if (!rs || !sb) return;
+  const on = relShown() && relDockUsable(), stream = c.contains('stream-mode');
   c.toggle('rel-dock', on);
-  const wide = on && window.innerWidth >= 2540 && !c.contains('stream-mode');
-  c.toggle('rel-wide', wide);
+  [sb, rs].forEach(e => { e.style.left = ''; e.style.width = ''; });
   rs.style.top = ''; rs.style.maxHeight = '';
-  if (on && !wide && !c.contains('stream-mode') && sb && getComputedStyle(sb).display !== 'none') {     // sous le sommaire
-    const top = Math.round(sb.getBoundingClientRect().bottom + 18);
-    rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(160, window.innerHeight - top - 90) + 'px';
+  const main = document.querySelector('.main'), mainLeft = main ? main.getBoundingClientRect().left : 0;
+  let wide = false;
+  if (on && !stream && mainLeft > 0) {
+    const SW = 250, MID = 40;
+    const W = Math.min(330, mainLeft - 2 * 16 - MID - SW);
+    if (W >= 260) {          // grand écran : [sommaire] [sorties] [tier list], même marge à gauche du sommaire qu'entre les sorties et la tier list
+      wide = true;
+      const m = (mainLeft - (SW + MID + W)) / 2;
+      sb.style.left = m + 'px'; sb.style.width = SW + 'px';
+      rs.style.left = (m + SW + MID) + 'px'; rs.style.width = W + 'px';
+    } else {                 // sinon : l'un sous l'autre, centrés dans la marge
+      const w = Math.min(300, mainLeft - 32), m = (mainLeft - w) / 2;
+      if (w >= 140) { sb.style.left = m + 'px'; sb.style.width = w + 'px'; rs.style.left = m + 'px'; rs.style.width = w + 'px'; }
+      if (getComputedStyle(sb).display !== 'none') {
+        const top = Math.round(sb.getBoundingClientRect().bottom + 18);
+        rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(160, window.innerHeight - top - 90) + 'px';
+      }
+    }
   }
+  c.toggle('rel-wide', wide);
   const st = document.getElementById('relStatus'); if (st) st.textContent = on ? 'ON' : 'OFF';
   const bt = document.getElementById('btn-releases'); if (bt) bt.classList.toggle('active-state', on);
   relRoot();
@@ -4836,7 +4863,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
-document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) new ResizeObserver(() => relLayout()).observe(sb); } catch (e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayout()); ro.observe(sb); ro.observe(document.documentElement); } } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
