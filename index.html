@@ -1316,11 +1316,6 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 
 
 /* ==== Sorties du mois (import Kpopping) ==== */
-.side-tabs { display:flex; gap:4px; padding:10px 10px 6px !important; }
-.side-tab { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:5px; padding:7px 4px; white-space:nowrap; border:1px solid transparent; border-radius:10px; background:transparent; color:var(--text-muted); font:inherit; font-size:10.5px; font-weight:700; letter-spacing:0.03em; text-transform:uppercase; cursor:pointer; box-shadow:none; transform:none; }
-.side-tab:hover { background:rgba(128,128,128,0.12); transform:none; box-shadow:none; }
-.side-tab.active { background:rgba(99,102,241,0.15); color:var(--accent-primary); border-color:rgba(99,102,241,0.35); }
-.side-tab .ico { width:13px; height:13px; }
 .rel-badge:not(:empty) { background:var(--accent-gradient); color:#fff; border-radius:999px; padding:1px 6px; font-size:10px; letter-spacing:0; }
 .rel-pane { padding:4px 8px 10px; overflow-y:auto; }
 .rel-root { font-size:12px; }
@@ -1352,6 +1347,21 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 .rel-empty { margin:6px 4px; color:var(--text-muted); line-height:1.5; }
 .rel-empty ol { margin:6px 0 8px 18px; padding:0; }
 .rel-empty a.rel-bm { display:inline-block; margin:2px 0 6px; padding:6px 12px; border-radius:999px; background:var(--accent-gradient); color:#fff; font-weight:700; text-decoration:none; cursor:grab; }
+
+
+/* Fenêtre « Sorties » : même emplacement que le sommaire ; grand écran = à sa place, sommaire décalé à gauche ; sinon = sous le sommaire */
+.rel-sidebar { display:none; position:fixed; z-index:100; flex-direction:column; overflow:hidden; top:calc(var(--header-height) + 126px + var(--banner-offset)); left:max(20px, calc(50vw - 930px)); width:min(250px, calc(50vw - 676px)); max-height:calc(100vh - 215px); background:var(--card-bg); border:var(--card-border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); backdrop-filter:blur(8px); transition:top .3s ease; }
+.rel-sidebar::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent-gradient); z-index:2; }
+.rel-bar { display:flex; align-items:center; gap:8px; padding:14px 12px 8px 16px; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
+.rel-bar .ico { width:14px; height:14px; color:var(--accent-primary); }
+.rel-close { margin-left:auto; width:22px; height:22px; padding:0; border:none; border-radius:50%; background:transparent; color:var(--text-muted); font-size:12px; cursor:pointer; box-shadow:none; transform:none; }
+.rel-close:hover { background:rgba(128,128,128,0.2); transform:none; box-shadow:none; }
+@media (min-width: 1673px) { body.rel-dock .rel-sidebar { display:flex; } }
+body.rel-dock.stream-mode .rel-sidebar, body.rel-dock.stream-duo .rel-sidebar { display:none !important; }
+@media (max-width: 2200px) { body.rel-dock.twitch-visible .rel-sidebar, body.rel-dock.duo-active .rel-sidebar { display:none !important; } }
+@media (min-width: 2400px) { body.rel-wide .sommaire-sidebar { left:max(10px, calc(50vw - 1190px)); } }
+.rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
+.rel-sort { display:inline-flex; gap:2px; }
 
 /* ==== Sommaire : nouveau design ==== */
 .sommaire-sidebar { border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
@@ -1524,9 +1534,9 @@ body.touch-dragging .placeholder { animation:none; }
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
           Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
         </button>
-        <button onclick="relOpen()" title="Sorties du mois (import depuis Kpopping)" class="group-btn" id="btn-releases">
+        <button onclick="relTogglePanel()" id="btn-releases" title="Afficher ou masquer la fenêtre des sorties du mois" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          Sorties
+          Sorties <span id="relStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
         </button>
         <button onclick="exportPng()" title="Exporter la Tier List en PNG" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
@@ -1948,12 +1958,13 @@ body.touch-dragging .placeholder { animation:none; }
 </div>
 
 <div class="sommaire-sidebar" id="sommaireSidebar">
-  <div class="sommaire-header side-tabs">
-    <button type="button" class="side-tab active" id="sideTabToc" onclick="sideTab('toc')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire</button>
-    <button type="button" class="side-tab" id="sideTabRel" onclick="sideTab('rel')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>Sorties <span id="relBadge" class="rel-badge"></span></button>
-  </div>
+  <div class="sommaire-header"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire</div>
   <div id="sommaireList" class="sommaire-list"></div>
-  <div id="relPane" class="rel-pane" style="display:none"></div>
+</div>
+
+<div class="rel-sidebar" id="relSidebar">
+  <div class="rel-bar"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg><span>Sorties</span><span id="relBadge" class="rel-badge"></span><button type="button" class="rel-close" onclick="relTogglePanel(false)" title="Masquer la fenêtre" aria-label="Masquer">✕</button></div>
+  <div id="relPane" class="rel-pane"></div>
 </div>
 
 <div class="twitch-sidebar hidden" id="twitchSidebar">
@@ -2981,6 +2992,7 @@ async function initAuth() {
 
     const wasLoggedOut = !currentUser;
     currentUser = session ? session.user : null;
+    if (currentUser && typeof relFetchViews === 'function') setTimeout(relFetchViews, 1500);
 
     if (currentUser && wasLoggedOut) {
       await loadProfile();
@@ -4544,6 +4556,7 @@ function setStreamMode(m) {
 let sommaireOn = localStorage.getItem('ktier_sommaire') !== 'off';
 function applySommaire() {
   document.body.classList.toggle('sommaire-off', !sommaireOn);
+  if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
   const st = document.getElementById('sommaireStatus'); if (st) st.textContent = sommaireOn ? 'ON' : 'OFF';
   const bt = document.getElementById('btn-sommaire'); if (bt) bt.classList.toggle('active-state', sommaireOn);
 }
@@ -4554,8 +4567,8 @@ const REL_EXPORT_SCRIPT = "(async () => { if (!/kpopping\\.com$/.test(location.h
 // Mentions de version / remix entre parenthèses : on les masque. La langue n'est JAMAIS un critère (une chanson japonaise originale reste).
 const REL_VER_RE = /[(\[]\s*[^()\[\]]*?\b(?:(?:japanese|japan|jp|jpn|english|eng|en|korean|kor|chinese|chn|spanish)\s*(?:ver\.?|version)|ver\.?|version|sped[\s-]*up|slowed|reverb|nightcore|instrumental|inst\.?|acoustic|remix|remaster(?:ed)?|karaoke|a\s*cappella)\b[^()\[\]]*[\)\]]/i;
 let rel = (() => {
-  try { const o = JSON.parse(localStorage.getItem(REL_KEY) || 'null'); if (o && Array.isArray(o.items)) { o.removed = Array.isArray(o.removed) ? o.removed : []; o.opts = Object.assign({ ost: true, ver: true, have: true }, o.opts || {}); return o; } } catch (e) {}
-  return { month: '', exportedAt: '', items: [], removed: [], opts: { ost: true, ver: true, have: true } };
+  try { const o = JSON.parse(localStorage.getItem(REL_KEY) || 'null'); if (o && Array.isArray(o.items)) { o.removed = Array.isArray(o.removed) ? o.removed : []; o.opts = Object.assign({ ost: true, ver: true, have: true, sort: 'date' }, o.opts || {}); o.views = (o.views && typeof o.views === 'object') ? o.views : {}; return o; } } catch (e) {}
+  return { month: '', exportedAt: '', items: [], removed: [], views: {}, opts: { ost: true, ver: true, have: true, sort: 'date' } };
 })();
 let relHover = { timer: null, thumb: null };
 function relSave() { try { localStorage.setItem(REL_KEY, JSON.stringify(rel)); } catch (e) {} }
@@ -4593,6 +4606,7 @@ function relVisible() {
     if (map && relHave(it, map)) { hidden.have++; continue; }
     out.push(it);
   }
+  if (rel.opts.sort === 'views') out.sort((a, b) => relViewsOf(b) - relViewsOf(a));
   return { out, hidden };
 }
 function relKnownYoutube(artist, title) {    // clip officiel connu par la liste : évite une recherche YouTube (quota)
@@ -4632,7 +4646,7 @@ function relImport(raw) {
     const same = r.month && r.month === rel.month;
     rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt;
     if (!same) rel.removed = [];
-    relSave(); relRender();
+    relSave(); try { localStorage.removeItem('ktier_rel_show'); } catch (e) {} relLayout(); relRender();
     const v = relVisible();
     showToast(`${r.items.length} sorties importées, ${v.out.length} à écouter après filtres`, '🎵');
   } catch (e) { showToast(e.message || 'Import impossible', '⚠️'); }
@@ -4682,13 +4696,54 @@ function relMonthLabel(m) {
 }
 function relRoot() {
   let r = document.getElementById('relRoot');
-  if (!r) { r = document.createElement('div'); r.id = 'relRoot'; r.className = 'rel-root'; (document.getElementById('relPane') || document.body).appendChild(r); }
+  if (!r) { r = document.createElement('div'); r.id = 'relRoot'; r.className = 'rel-root'; }
+  const modal = document.getElementById('releasesModal'), inModal = modal && modal.style.display === 'flex';
+  const want = inModal ? document.getElementById('relModalBody') : document.getElementById('relPane');
+  if (want && r.parentElement !== want) want.appendChild(r);
   return r;
+}
+// ---- Vues YouTube : 1 unité de quota par paquet de 50 vidéos (une recherche en coûte 100) via la fonction « youtube-stats »
+let relViewsBusy = false;
+function relViewsOf(it) { const v = it.mv && rel.views[it.mv]; return v ? v.n : -1; }
+function relFmtViews(n) {
+  if (n < 0) return '';
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M';
+  if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace('.', ',') + ' k';
+  return String(n);
+}
+async function relInvoke(name, body) {
+  if (window.__relInvoke) return window.__relInvoke(name, body);
+  const { data: res, error } = await supabaseClient.functions.invoke(name, { body });
+  if (error) throw error;
+  return res;
+}
+async function relFetchViews(force) {
+  if (relViewsBusy) return;
+  if (!window.__relInvoke && (!supabaseClient || !currentUser)) return;
+  const now = Date.now();
+  const ids = [...new Set(rel.items.filter(x => x.mv && !rel.removed.includes(x.path)).map(x => x.mv))]
+    .filter(id => force || !rel.views[id]);     // une fois récupérées, les vues sont gardées (inutile de les rafraîchir)
+  if (!ids.length) return;
+  relViewsBusy = true;
+  try {
+    for (let i = 0; i < ids.length; i += 50) {
+      const res = await relInvoke('youtube-stats', { ids: ids.slice(i, i + 50) });
+      const m = res && res.views;
+      if (!m || typeof m !== 'object') throw new Error('réponse inattendue');
+      ids.slice(i, i + 50).forEach(id => { const n = Number(m[id]); rel.views[id] = { n: Number.isFinite(n) && n >= 0 ? Math.floor(n) : -1, t: now }; });
+    }
+    relSave(); relViewsBusy = false; relRender();
+  } catch (e) {
+    relViewsBusy = false;
+    console.warn('[Sorties] vues indisponibles :', e && e.message || e);
+    if (force) showToast('Vues indisponibles (fonction « youtube-stats » non déployée ?)', '⚠️');
+  }
 }
 function relRender() {
   const root = relRoot(); relStopPreview();
   const { out, hidden } = relVisible();
   const badge = document.getElementById('relBadge'); if (badge) badge.textContent = rel.items.length ? String(out.length) : '';
+  const byViews = rel.opts.sort === 'views';
   if (!rel.items.length) {
     root.innerHTML = '<div class="rel-empty"><b>Aucune liste importée.</b><ol><li>Ouvre le calendrier du mois sur Kpopping.</li><li>Lance le script d\'export (favori ci-dessous, ou bouton « Copier le script » puis colle-le dans la console).</li><li>Reviens ici et importe le fichier obtenu.</li></ol>' +
       '<a class="rel-bm" id="relBm" href="#" title="Glisse ce bouton dans ta barre de favoris">K-TIER · export Kpopping</a>' +
@@ -4699,38 +4754,57 @@ function relRender() {
   const chips = [['ost', 'OST', hidden.ost], ['ver', 'Versions / remix', hidden.ver], ['have', 'Déjà ajoutées', hidden.have]]
     .map(([k, l, n]) => `<button class="rel-chip ${rel.opts[k] ? 'on' : ''}" onclick="relToggle('${k}')" title="${rel.opts[k] ? 'Masquées (clique pour les afficher)' : 'Affichées (clique pour les masquer)'}">${rel.opts[k] ? 'Masquer' : 'Afficher'} ${esc(l)}${rel.opts[k] && n ? ' (' + n + ')' : ''}</button>`).join('');
   let html = `<div class="rel-head"><div class="rel-title">${esc(relMonthLabel(rel.month))}</div><div class="rel-sub">${out.length} à écouter · ${rel.items.length} importées${hidden.removed ? ' · ' + hidden.removed + ' retirées' : ''}</div><div class="rel-chips">${chips}</div>` +
+    `<div class="rel-chips"><button class="rel-chip ${byViews ? '' : 'on'}" onclick="relSetSort('date')">Par date</button><button class="rel-chip ${byViews ? 'on' : ''}" onclick="relSetSort('views')" title="Les plus vues d'abord">Par vues</button><button class="rel-chip" onclick="relFetchViews(true)" title="Actualiser le nombre de vues">↻ Vues</button></div>` +
     `<div class="rel-btns"><button class="rel-btn" onclick="relPickFile()">Importer</button><button class="rel-btn" onclick="relPasteClip()">Coller</button>${hidden.removed ? '<button class="rel-btn" onclick="relResetRemoved()">Rétablir</button>' : ''}</div></div>`;
   let lastDay = null;
   out.forEach(it => {
-    if (it.day !== lastDay) { lastDay = it.day; html += `<div class="rel-day">${esc(relDayLabel(it.day))}</div>`; }
+    if (!byViews && it.day !== lastDay) { lastDay = it.day; html += `<div class="rel-day">${esc(relDayLabel(it.day))}</div>`; }
     const track = relTrack(it), q = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(it.artist + ' ' + track + ' MV');
     const yt = it.mv ? 'https://www.youtube.com/watch?v=' + it.mv : q;
     const thumb = it.mv ? `<img loading="lazy" alt="" src="https://i.ytimg.com/vi/${it.mv}/mqdefault.jpg">` : '<div class="rel-nov">Pas de clip trouvé</div>';
-    html += `<div class="rel-item" data-path="${esc(it.path)}"><div class="rel-thumb" ${it.mv ? `data-vid="${it.mv}"` : ''} data-yt="${esc(yt)}">${thumb}<span class="rel-type">${esc(it.type || '')}</span><button class="rel-x" data-x="${esc(it.path)}" title="Retirer de la liste" aria-label="Retirer">✕</button></div>` +
-      `<div class="rel-meta"><b title="${esc(it.artist)}">${esc(it.artist)}</b><span title="${esc(track)}">${esc(track)}</span></div>` +
+    html += `<div class="rel-item" data-path="${esc(it.path)}"><div class="rel-thumb" ${it.mv ? `data-vid="${it.mv}"` : ''} data-yt="${esc(yt)}">${thumb}<span class="rel-type">${esc(it.type || '')}</span>${relViewsOf(it) >= 0 ? `<span class="rel-views" title="Vues YouTube">${relFmtViews(relViewsOf(it))} vues</span>` : ''}<button class="rel-x" data-x="${esc(it.path)}" title="Retirer de la liste" aria-label="Retirer">✕</button></div>` +
+      `<div class="rel-meta"><b title="${esc(it.artist)}">${esc(it.artist)}</b><span title="${esc(track)}">${esc(track)}</span>${byViews ? `<span>${esc(relDayLabel(it.day))}</span>` : ''}</div>` +
       `<div class="rel-act"><button class="btn-primary" data-create="${esc(it.path)}">Créer la carte</button><a href="${esc(yt)}" target="_blank" rel="noopener noreferrer">${it.mv ? 'Clip' : 'Chercher'}</a></div></div>`;
   });
   if (!out.length) html += '<div class="rel-empty">Plus rien à écouter avec ces filtres.</div>';
   root.innerHTML = html;
+  setTimeout(relFetchViews, 0);
 }
-function sideTab(which) {
-  const rel_ = which === 'rel';
-  const sb = document.getElementById('sommaireSidebar'); if (!sb) return;
-  document.getElementById('sommaireList').style.display = rel_ ? 'none' : '';
-  document.getElementById('relPane').style.display = rel_ ? '' : 'none';
-  document.getElementById('sideTabToc').classList.toggle('active', !rel_);
-  document.getElementById('sideTabRel').classList.toggle('active', rel_);
-  if (rel_) { const r = relRoot(), pane = document.getElementById('relPane'); if (r.parentElement !== pane) pane.appendChild(r); relRender(); }
-  else relStopPreview();
-  try { localStorage.setItem('ktier_side_tab', which); } catch (e) {}
+function relSetSort(k) { rel.opts.sort = k; relSave(); relRender(); }
+// ---- Fenêtre « Sorties » : affichage, position, repli en fenêtre modale sur petit écran
+function relDockUsable() {
+  const w = window.innerWidth, c = document.body.classList;
+  if (w <= 1672 || c.contains('stream-mode') || c.contains('stream-duo')) return false;
+  if (w <= 2200 && (c.contains('twitch-visible') || c.contains('duo-active'))) return false;
+  return true;
 }
-function relOpen() {
-  const sb = document.getElementById('sommaireSidebar');
-  const visible = sb && sommaireOn && getComputedStyle(sb).display !== 'none';
-  if (visible) { sideTab('rel'); return; }
-  const body = document.getElementById('relModalBody'); body.appendChild(relRoot());   // écran étroit : même liste dans une fenêtre
-  document.getElementById('releasesModal').style.display = 'flex'; relRender();
+function relShown() { const v = localStorage.getItem('ktier_rel_show'); return v === null ? rel.items.length > 0 : v === 'on'; }
+function relTogglePanel(force) {
+  const on = typeof force === 'boolean' ? force : !(relShown() && relDockUsable());
+  if (on && !relDockUsable()) {      // écran trop étroit : même liste dans une fenêtre
+    document.getElementById('releasesModal').style.display = 'flex'; relRender(); return;
+  }
+  try { localStorage.setItem('ktier_rel_show', on ? 'on' : 'off'); } catch (e) {}
+  relLayout(); relRender();
 }
+function relLayout() {
+  const c = document.body.classList, sb = document.getElementById('sommaireSidebar'), rs = document.getElementById('relSidebar');
+  if (!rs) return;
+  const on = relShown() && relDockUsable();
+  c.toggle('rel-dock', on);
+  const wide = on && window.innerWidth >= 2400;
+  c.toggle('rel-wide', wide);
+  rs.style.top = ''; rs.style.maxHeight = '';
+  if (on && !wide && sb && getComputedStyle(sb).display !== 'none') {     // sous le sommaire
+    const top = Math.round(sb.getBoundingClientRect().bottom + 12);
+    rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(160, window.innerHeight - top - 90) + 'px';
+  }
+  const st = document.getElementById('relStatus'); if (st) st.textContent = on ? 'ON' : 'OFF';
+  const bt = document.getElementById('btn-releases'); if (bt) bt.classList.toggle('active-state', on);
+  relRoot();
+}
+window.addEventListener('resize', () => { try { relLayout(); } catch (e) {} });
+document.addEventListener('transitionend', e => { if (e.target && (e.target.id === 'sommaireSidebar')) { try { relLayout(); } catch (er) {} } });
 document.addEventListener('click', e => {
   const t = e.target;
   const x = t.closest && t.closest('[data-x]'); if (x) { e.stopPropagation(); relRemove(x.dataset.x); return; }
@@ -4739,7 +4813,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
-document.addEventListener('DOMContentLoaded', () => { try { relRender(); if (localStorage.getItem('ktier_side_tab') === 'rel') sideTab('rel'); } catch (e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) new ResizeObserver(() => relLayout()).observe(sb); } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
@@ -4946,6 +5020,7 @@ function showFavorites() {
 
 function closeAllModals() {
   document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+  if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
   if (typeof stopRequestPreview === 'function') stopRequestPreview();
   if (sessionWarnResolver) { const r = sessionWarnResolver; sessionWarnResolver = null; r(false); }
 }
