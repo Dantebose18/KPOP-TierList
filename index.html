@@ -1372,8 +1372,11 @@ body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--re
   body.stream-solo.rel-dock .rel-sidebar { display:flex; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
 }
 @media (min-width: 2540px) {
-  body.stream-duo.rel-dock .sommaire-sidebar { display:none !important; }
+  /* tchat affiché : Sorties à droite du tchat, sommaire masqué */
+  body.stream-duo.rel-dock.twitch-visible .sommaire-sidebar { display:none !important; }
   body.stream-duo.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
+  /* tchat masqué : Sorties prennent la place du tchat, le sommaire reste à leur droite */
+  body.stream-duo.rel-dock:not(.twitch-visible) .rel-sidebar { right:max(20px, calc(50vw - 1000px)); width:320px; }
 }
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
 .rel-top { margin:2px 2px 8px; }
@@ -4562,7 +4565,7 @@ function enterStreamChat() {
   if (iframe && !iframe.getAttribute('src')) changeTwitchChannel();
 }
 function leaveStreamChat() {
-  if (streamAutoShownChat && twitchVisible) { streamChatBusy = true; toggleTwitch(); streamChatBusy = false; }
+  if (twitchVisible) { streamChatBusy = true; toggleTwitch(); streamChatBusy = false; }   // le tchat fait partie de la mise en page stream : on le retire aussi
   streamAutoShownChat = false;
 }
 function setStreamMode(m) {
@@ -4863,7 +4866,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
-document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayout()); ro.observe(sb); ro.observe(document.documentElement); } } catch (e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayout()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
+    let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayout(); } }, 700); } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
