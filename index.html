@@ -1276,9 +1276,9 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
   body.stream-mode { --som-right:calc(max(20px, 50vw - 930px) + min(250px, 50vw - 676px)); --cam-gap:max(8px, calc((100% - 1320px) / 2 - var(--som-right))); --cam1-top:calc(var(--header-height) + 126px + var(--banner-offset)); --cam-h-est:calc((var(--som-right) * 2 - 50vw + 660px) * 0.75); }
   body.stream-mode #streamFrames { display:block; }
   body.stream-frames-off #streamFrames { display:none; }
-  .cam-frame { position:fixed; left:var(--cam-gap, 16px); width:calc(var(--som-right, 600px) - var(--cam-gap, 16px)); aspect-ratio:4 / 3; display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
+  .cam-frame { position:fixed; left:var(--cam-gap, 16px); width:var(--cam-w, calc(var(--som-right, 600px) - var(--cam-gap, 16px))); aspect-ratio:4 / 3; display:none; padding:8px 12px; border:1.5px dashed rgba(255,255,255,0.22); border-radius:14px; font-size:11px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:rgba(255,255,255,0.4); z-index:5; pointer-events:none; }
   .cam-frame.cam1 { top:var(--cam1-top); }
-  .cam-frame.cam2 { top:calc(var(--cam1-top) + 42.6vh); }
+  .cam-frame.cam2 { top:var(--cam2-top, calc(var(--cam1-top) + 42.6vh)); }
   body.stream-mode .cam-frame.cam1 { display:block; }
   body.stream-duo .cam-frame.cam2 { display:block; }
   body.stream-mode .twitch-sidebar { display:flex !important; }
@@ -3158,6 +3158,10 @@ function layoutDuoPanelCore() {
   if (!panel || !main || !body || duoState !== 'active' || panel.style.display === 'none') return;
 
   resetDuoMainWidth();
+  if (typeof dockMainCap === 'number' && dockMainCap > 0) {     // plafond demandé par le placement des fenêtres (tier list limitée à N cartes)
+    main.style.setProperty('max-width', dockMainCap + 'px', 'important');
+    const pl = document.querySelector('.pool-container'); if (pl) pl.style.setProperty('max-width', dockMainCap + 'px', 'important');
+  }
 
   function collapseToStacked() {
     panel.classList.remove('duo-sidebar-mode');
@@ -3184,7 +3188,8 @@ function layoutDuoPanelCore() {
     const neededOnRight = targetRight;
     const missingOnRight = neededOnRight - available;
     const widthReductionNeeded = missingOnRight * 2;
-    const rawTarget = Math.max(DUO_MAIN_MIN_WIDTH, mainRect0.width - widthReductionNeeded);
+    const mainFloor = reserve ? mainWidthForCards(DOCK_MAIN_MIN_CARDS) : DUO_MAIN_MIN_WIDTH;     // avec des fenêtres à loger : au moins 7 cartes de large
+    const rawTarget = Math.max(mainFloor, mainRect0.width - widthReductionNeeded);
 
     // On cherche le plus grand nombre de cartes principales (140px) dont la
     // largeur exacte reste sous rawTarget, pour que la tier list n'ait elle
@@ -3192,7 +3197,7 @@ function layoutDuoPanelCore() {
     let mainN = 3;
     while (mainWidthForCards(mainN + 1) <= rawTarget) mainN++;
     while (mainN > 3 && mainWidthForCards(mainN) > rawTarget) mainN--;
-    const newMainWidth = Math.max(DUO_MAIN_MIN_WIDTH, mainWidthForCards(mainN));
+    const newMainWidth = Math.max(mainFloor, mainWidthForCards(mainN));
 
     if (newMainWidth < mainRect0.width) {
       main.style.setProperty('max-width', newMainWidth + 'px', 'important');
@@ -4818,16 +4823,23 @@ function relTogglePanel(force) {
 // Tout est décidé ici (même logique en mode normal, multi, stream solo/duo) : on teste toutes les répartitions gauche / droite / masqué
 // qui tiennent dans les marges, on garde celle qui montre le plus de fenêtres par ordre de priorité, puis on centre les fenêtres
 // dans leur marge (même espace côté tier list que côté bord de page).
-const DOCK_W = { rel: { ideal: 310, min: 260, max: 400 }, som: { ideal: 250, min: 230, max: 300 }, chat: { ideal: 320, min: 240, max: 420 } };
+const DOCK_W = { rel: { ideal: 310, min: 250, max: 400 }, som: { ideal: 250, min: 230, max: 300 }, chat: { ideal: 320, min: 240, max: 420 } };
 const DOCK_MID = 24, DOCK_MIN_MARGIN = 14;
 const DOCK_WEIGHT = { rel: 1000, som: 100, chat: 10 };
 let dockState = { placed: { rel: false, som: false, chat: false }, plan: null };
-let dockReserve = 0, dockBusy = false, dockChatNote = false;
+let dockReserve = 0, dockMainCap = 0, dockBusy = false, dockChatNote = false;
+const DOCK_MAIN_MIN_CARDS = 7, DOCK_CAM_MIN_W = 420;
+function dockSetCams(w) {
+  const st = document.documentElement.style;
+  if (!w) { st.removeProperty('--cam-w'); st.removeProperty('--cam2-top'); return; }
+  st.setProperty('--cam-w', w + 'px'); st.setProperty('--cam2-top', 'calc(var(--cam1-top) + ' + Math.round(w * 0.75) + 'px + 2vh)');
+}
+function dockResetTweaks() { dockReserve = 0; dockMainCap = 0; dockSetCams(0); }
 const dockEl = k => document.getElementById(k === 'rel' ? 'relSidebar' : k === 'som' ? 'sommaireSidebar' : 'twitchSidebar');
-function dockProbe(id, top) {
+function dockProbe(id, top, left) {
   let e = document.getElementById(id);
-  if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = 'position:fixed;left:0;width:0;height:0;visibility:hidden;pointer-events:none;top:' + top; document.body.appendChild(e); }
-  return e.getBoundingClientRect().top;
+  if (!e) { e = document.createElement('div'); e.id = id; e.style.cssText = 'position:fixed;width:0;height:0;visibility:hidden;pointer-events:none;left:' + (left || '0') + ';top:' + (top || '0'); document.body.appendChild(e); }
+  return left ? e.getBoundingClientRect().left : e.getBoundingClientRect().top;
 }
 function dockEnabled() { return { rel: relShown(), som: sommaireOn, chat: twitchVisible && window.innerWidth > 1750 }; }
 function dockGeom() {
@@ -4841,7 +4853,9 @@ function dockGeom() {
   const stream = c.contains('stream-mode') && w >= 1750, duoS = stream && c.contains('stream-duo'), solo = stream && c.contains('stream-solo');
   const top0 = dockProbe('dockProbeTop', 'calc(var(--header-height) + 126px + var(--banner-offset))');
   const leftTop = solo ? dockProbe('dockProbeCam', 'calc(var(--cam1-top) + var(--cam-h-est) + 2vh)') : top0;
-  return { E, contentL, contentR, rightStart, leftW: duoS ? 0 : contentL, rightW: E - rightStart, stream, duoS, solo, top0, leftTop, sidePanel };
+  // stream duo : les deux caméras occupent la marge de gauche ; il n'y reste de place que si elles sont réduites
+  const camRight = duoS ? dockProbe('dockProbeCamR', '0', 'calc(var(--cam-gap, 16px) + var(--cam-w, calc(var(--som-right, 600px) - var(--cam-gap, 16px))))') : 0;
+  return { E, contentL, contentR, rightStart, leftW: duoS ? Math.max(0, contentL - camRight) : contentL, rightW: E - rightStart, stream, duoS, solo, top0, leftTop, sidePanel };
 }
 // largeurs d'une rangée de colonnes dans une marge de largeur "zone" ; null si ça ne tient pas
 function dockWidths(cols, zone) {
@@ -4872,11 +4886,11 @@ function dockEval(a, stack, en, g) {
   if (!wl || !wr) return null;
   const availL = window.innerHeight - g.leftTop - (g.solo ? 20 : 90);
   if (L.length && availL < 150) return null;
-  if (stack) { const est = data.tiers.length * 37 + 45; if (availL < est + 18 + 160) return null; }
+  if (stack) { const est = data.tiers.length * 37 + 45; if (availL < est + 18 + (g.solo ? 360 : 160)) return null; }   // sous la caméra : on n'empile que si les Sorties gardent une vraie hauteur
   let score = 0;
   Object.keys(a).forEach(k => {
     if (a[k] === 'X') return;
-    score += DOCK_WEIGHT[k];
+    score += (g.stream ? { rel: 1000, chat: 100, som: 10 } : DOCK_WEIGHT)[k];   // en stream, le tchat passe avant le sommaire
     const side = a[k];
     if (k === 'chat') score += side === 'R' ? 3 : 0;
     else if (k === 'rel') score += !g.stream ? (side === 'L' ? 1 : 0) : (en.chat ? (side === 'L' ? 1 : 0) : (side === 'R' ? 3 : 0));
@@ -4950,29 +4964,32 @@ function relLayout() {
     if (!dockEl('rel') || !dockEl('som') || !document.querySelector('.main')) return;
     if (window.innerWidth <= 1672) { dockClear(); layoutDuoPanelCore(); return; }
     document.body.classList.add('dock-js');
-    dockReserve = 0;
+    dockResetTweaks();
     layoutDuoPanelCore();
     const en = dockEnabled();
     let g = dockGeom(), plan = dockPlan(en, g);
-    // Panneau multi : si les fenêtres prioritaires (Sorties, puis sommaire) ne tiennent pas à côté, on libère de la place à droite
-    // en réduisant la tier list (jamais le panneau multi, sauf en dernier recours) ; le tchat, lui, n'est jamais une raison de la réduire.
+    // Panneau multi : si les Sorties (puis le sommaire) ne tiennent pas, on essaie dans cet ordre, en s'arrêtant au premier qui marche :
+    //  1. réserver de la place à droite en rétrécissant la tier list (jamais sous 7 cartes de large), panneau multi intact ;
+    //  2. (stream duo) réduire un peu les caméras pour libérer la marge de gauche, tier list à 7 cartes ;
+    //  3. en dernier recours, réduire aussi le panneau multi.
     const placedAll = (pl, ks) => ks.every(k => pl.assign[k] === 'L' || pl.assign[k] === 'R');
     if (duoState === 'active') {
       const want = ['rel', 'som'].filter(k => en[k]);
       if (want.length && !placedAll(plan, want)) {
         const pnl = document.getElementById('duoRemotePanel'), panelW0 = pnl ? pnl.getBoundingClientRect().width : 0;
+        const run = (reserve, cap, cam) => { dockResetTweaks(); dockReserve = reserve; dockMainCap = cap; dockSetCams(cam); layoutDuoPanelCore(); g = dockGeom(); return dockPlan(en, g); };
+        const resFor = sub => sub.reduce((t, k) => t + DOCK_W[k].min, 0) + (sub.length - 1) * DOCK_MID + 2 * DOCK_MIN_MARGIN;
+        const panelOk = keep => !!pnl && pnl.classList.contains('duo-sidebar-mode') && (!keep || pnl.getBoundingClientRect().width >= panelW0 - 1);   // le panneau doit rester sur le côté
         let done = false;
-        for (const keepPanel of [true, false]) {            // 1) panneau multi intact ; 2) sinon, en dernier recours, on le réduit aussi
-          for (let n = want.length; n >= 1 && !done; n--) {
-            const sub = want.slice(0, n);
-            dockReserve = sub.reduce((t, k) => t + DOCK_W[k].min, 0) + (n - 1) * DOCK_MID + 2 * DOCK_MIN_MARGIN;
-            layoutDuoPanelCore(); g = dockGeom(); const p2 = dockPlan(en, g);
-            const pw = pnl ? pnl.getBoundingClientRect().width : 0;
-            if (placedAll(p2, sub) && (!keepPanel || pw >= panelW0 - 1)) { plan = p2; done = true; }
+        for (let n = want.length; n >= 1 && !done; n--) { const sub = want.slice(0, n), p2 = run(resFor(sub), 0, 0); if (placedAll(p2, sub) && panelOk(true)) { plan = p2; done = true; } }
+        if (!done && en.rel && g.duoS) {
+          for (const cam of [520, 480, 450, DOCK_CAM_MIN_W]) {
+            const p2 = run(0, mainWidthForCards(DOCK_MAIN_MIN_CARDS), cam);
+            if (placedAll(p2, ['rel']) && panelOk(true)) { plan = p2; done = true; break; }
           }
-          if (done) break;
         }
-        if (!done) { dockReserve = 0; layoutDuoPanelCore(); g = dockGeom(); plan = dockPlan(en, g); }
+        for (let n = want.length; n >= 1 && !done; n--) { const sub = want.slice(0, n), p2 = run(resFor(sub), 0, 0); if (placedAll(p2, sub) && panelOk(false)) { plan = p2; done = true; } }
+        if (!done) { dockResetTweaks(); layoutDuoPanelCore(); g = dockGeom(); plan = dockPlan(en, g); }
       }
     }
     dockApply(plan, g, en);
