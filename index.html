@@ -1306,10 +1306,6 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
   /* Duo : plus de sommaire à gauche */
   body.stream-duo .sommaire-sidebar { display:none !important; }
 }
-/* Duo : le sommaire n'apparaît à droite du tchat que s'il y a la place */
-@media (min-width: 2540px) {
-  body.stream-duo .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; }
-}
 body.sommaire-off .sommaire-sidebar { display:none !important; }
 @media (max-width: 1750px) { #btn-stream-solo, #btn-stream-duo, #btn-stream-frames { display:none; } }
 @media (max-width: 1672px) { #btn-sommaire { display:none; } }
@@ -1366,18 +1362,33 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 /* sommaire aligné sur la fenêtre Sorties quand elles sont l'une sous l'autre */
 body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--rel-left); width:var(--rel-w); }
 /* grand écran : Sorties à la place du sommaire, sommaire plus loin à gauche avec un vrai espace entre les deux */
-/* Mode stream : les Sorties passent avant le sommaire (qui est masqué tant qu'elles sont affichées) */
+/* ==== Mode stream : où vont le sommaire (S) et les Sorties (R) selon le tchat (C) ====
+   X = place du tchat, à droite de la tier list ; Y = à droite du tchat (≥ 2540 px) ; « cam » = sous la caméra 1.
+   Duo  : C+R : R en Y, S masqué | C seul : S en Y | R sans C : R en X, S en Y | ni C ni R : S en X
+   Solo : C+R : S et R sous la caméra (côte à côte ≥ 2540 px, sinon l'un sous l'autre) | C seul : S sous la caméra
+          R sans C : R en X, S sous la caméra | ni C ni R : S en X */
 @media (min-width: 1750px) {
-  body.stream-solo.rel-dock .sommaire-sidebar { display:none !important; }
-  body.stream-solo.rel-dock .rel-sidebar { display:flex; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
+  body.stream-mode:not(.twitch-visible):not(.rel-dock) .sommaire-sidebar,
+  body.stream-mode:not(.twitch-visible).rel-dock .rel-sidebar {
+    display:flex !important; left:auto; right:max(20px, calc(50vw - 1000px)); width:320px;
+    top:calc(var(--header-height) + 126px + var(--banner-offset)); max-height:calc(100vh - 215px);
+  }
+  body.stream-mode:not(.twitch-visible) .rel-sidebar { right:max(20px, calc(50vw - 1000px)); }
 }
 @media (min-width: 2540px) {
-  /* tchat affiché : Sorties à droite du tchat, sommaire masqué */
-  body.stream-duo.rel-dock.twitch-visible .sommaire-sidebar { display:none !important; }
-  body.stream-duo.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
-  /* tchat masqué : Sorties prennent la place du tchat, le sommaire reste à leur droite */
-  body.stream-duo.rel-dock:not(.twitch-visible) .rel-sidebar { right:max(20px, calc(50vw - 1000px)); width:320px; }
+  body.stream-duo.twitch-visible .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; }
+  body.stream-duo.twitch-visible.rel-dock .sommaire-sidebar { display:none !important; }
+  body.stream-duo.twitch-visible.rel-dock .rel-sidebar { display:flex; left:auto; right:10px; width:250px; }
+  body.stream-duo:not(.twitch-visible).rel-dock .sommaire-sidebar { display:flex !important; left:auto; right:10px; width:250px; top:calc(var(--header-height) + 126px + var(--banner-offset)); max-height:calc(100vh - 215px); }
+  /* solo, tchat + sorties : côte à côte sous la caméra, sorties collées à la tier list */
+  body.stream-solo.twitch-visible.rel-dock .rel-sidebar { display:flex; left:calc(50vw - 680px - 300px); width:300px; top:calc(var(--cam1-top) + var(--cam-h-est) + 2vh); max-height:calc(100vh - var(--cam1-top) - var(--cam-h-est) - 4vh); }
+  body.stream-solo.twitch-visible.rel-dock .sommaire-sidebar { left:calc(50vw - 680px - 300px - 20px - 250px); width:250px; }
 }
+@media (min-width: 1750px) and (max-width: 2539px) {
+  body.stream-solo.twitch-visible.rel-dock .rel-sidebar { display:flex; }   /* position fixée par le script : sous le sommaire */
+}
+html body.sommaire-off.sommaire-off .sommaire-sidebar { display:none !important; }   /* sommaire masqué : prioritaire sur toutes les règles du mode stream */
+
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
 .rel-top { margin:2px 2px 8px; }
 .rel-tabs { display:flex; gap:6px; }
@@ -1562,6 +1573,10 @@ body.touch-dragging .placeholder { animation:none; }
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           Sorties <span id="relStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
         </button>
+        <button onclick="toggleTwitch()" title="Afficher/Cacher le Tchat" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2H3v16h5v4l4-4h5l4-4V2z"/><line x1="9" y1="9" x2="9" y2="14"/><line x1="15" y1="9" x2="15" y2="14"/></svg>
+          Tchat
+        </button>
         <button onclick="exportPng()" title="Exporter la Tier List en PNG" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
           Export PNG
@@ -1572,10 +1587,6 @@ body.touch-dragging .placeholder { animation:none; }
     <div class="btn-group" id="menu-twitch">
       <button class="btn-group-label" onclick="toggleMenu('menu-twitch', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Twitch</span></button>
       <div class="group-content">
-        <button onclick="toggleTwitch()" title="Afficher/Cacher le Tchat" class="group-btn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2H3v16h5v4l4-4h5l4-4V2z"/><line x1="9" y1="9" x2="9" y2="14"/><line x1="15" y1="9" x2="15" y2="14"/></svg>
-          Tchat
-        </button>
         <button onclick="togglePolls()" id="pollToggleBtn" title="Activer/Désactiver les Sondages" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
           Sondages <span id="pollStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
@@ -1596,11 +1607,11 @@ body.touch-dragging .placeholder { animation:none; }
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
           Édition
         </button>
+        <button onclick="openCatalogModal()" title="Alimenter le catalogue partagé avec tes artistes" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Catalogue</button>
         <button onclick="addTier()" title="Ajouter un Tier" class="group-btn" style="color: var(--accent-primary);">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           Tier
         </button>
-        <button onclick="openCatalogModal()" title="Alimenter le catalogue partagé avec tes artistes" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Catalogue</button>
       </div>
     </div>
 
@@ -4525,6 +4536,7 @@ function toggleTwitch() {
   if(twitchVisible) chat.classList.remove("hidden");
   else chat.classList.add("hidden");
   document.body.classList.toggle('twitch-visible', twitchVisible);
+  if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
 }
 
 function changeTwitchChannel() {
@@ -4550,6 +4562,7 @@ function applyStreamMode() {
   b.classList.toggle('stream-frames-off', !streamFrames);
   ['solo', 'duo'].forEach(m => { const el = document.getElementById('btn-stream-' + m); if (el) el.classList.toggle('active-state', streamMode === m); });
   const fr = document.getElementById('btn-stream-frames'); if (fr) fr.classList.toggle('active-state', streamFrames);
+  if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
 }
 // Le tchat n'est affiché automatiquement que s'il était masqué ; on ne le retire que si c'est le mode streameur qui l'a affiché.
 let streamAutoShownChat = false, streamChatBusy = false;
@@ -4811,8 +4824,7 @@ function relSetSort(k) { rel.opts.sort = k; relUi.panel = null; relSave(); relRe
 function relDockUsable() {
   const w = window.innerWidth, c = document.body.classList;
   if (w <= 1672) return false;
-  if (c.contains('stream-duo')) return w >= 2540;     // duo : seulement à droite du tchat, s'il y a la place
-  if (c.contains('stream-mode')) return true;         // stream solo : sous la caméra, à la place du sommaire
+  if (c.contains('stream-mode') && w >= 1750) return c.contains('stream-duo') && c.contains('twitch-visible') ? w >= 2540 : true;   // voir la table des emplacements du mode stream
   if (w <= 2200 && (c.contains('twitch-visible') || c.contains('duo-active'))) return false;
   return true;
 }
@@ -4832,7 +4844,11 @@ function relLayout() {
   c.toggle('rel-dock', on);
   [sb, rs].forEach(e => { e.style.left = ''; e.style.width = ''; });
   rs.style.top = ''; rs.style.maxHeight = '';
-  const main = document.querySelector('.main'), mainLeft = main ? main.getBoundingClientRect().left : 0;
+  if (on && stream && c.contains('stream-solo') && c.contains('twitch-visible') && window.innerWidth < 2540 && getComputedStyle(sb).display !== 'none') {   // solo : sorties sous le sommaire, sous la caméra
+    const r = sb.getBoundingClientRect(), top = Math.round(r.bottom + 18);
+    rs.style.left = r.left + 'px'; rs.style.width = r.width + 'px'; rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(120, window.innerHeight - top - 20) + 'px';
+  }
+  const main = document.querySelector('.main'), mainLeft = main ? main.getBoundingClientRect().left + (parseFloat(getComputedStyle(main).paddingLeft) || 0) : 0;   // bord gauche réel des tier lists (marge intérieure comprise)
   let wide = false;
   if (on && !stream && mainLeft > 0) {
     const SW = 250, MID = 40;
