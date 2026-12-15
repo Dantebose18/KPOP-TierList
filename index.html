@@ -1387,7 +1387,7 @@ body.rel-dock:not(.rel-wide):not(.stream-mode) .sommaire-sidebar { left:var(--re
 @media (min-width: 1750px) and (max-width: 2539px) {
   body.stream-solo.twitch-visible.rel-dock .rel-sidebar { display:flex; }   /* position fixée par le script : sous le sommaire */
 }
-html body.sommaire-off.sommaire-off .sommaire-sidebar { display:none !important; }   /* sommaire masqué : prioritaire sur toutes les règles du mode stream */
+html body.sommaire-off.sommaire-off.sommaire-off.sommaire-off.sommaire-off.sommaire-off .sommaire-sidebar { display:none !important; }   /* sommaire masqué : prioritaire sur toutes les règles du mode stream */
 
 .rel-views { position:absolute; right:6px; bottom:6px; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,0.65); color:#fff; font-size:10px; font-weight:700; }
 .rel-top { margin:2px 2px 8px; }
@@ -4840,15 +4840,52 @@ function relTogglePanel(force) {
 function relLayout() {
   const c = document.body.classList, sb = document.getElementById('sommaireSidebar'), rs = document.getElementById('relSidebar');
   if (!rs || !sb) return;
-  const on = relShown() && relDockUsable(), stream = c.contains('stream-mode');
+  const on = relShown() && relDockUsable(), stream = c.contains('stream-mode'), main = document.querySelector('.main');
   c.toggle('rel-dock', on);
-  [sb, rs].forEach(e => { e.style.left = ''; e.style.width = ''; });
+  [sb, rs].forEach(e => { e.style.left = ''; e.style.width = ''; e.style.right = ''; });
   rs.style.top = ''; rs.style.maxHeight = '';
+  // ---- mode stream : fenêtres à droite de la tier list (tchat / sorties / sommaire), centrées dans la marge droite ----
+  const chat = document.getElementById('twitchSidebar');
+  if (chat) { chat.style.right = ''; chat.style.left = ''; chat.style.width = ''; }
+  if (stream && window.innerWidth >= 1750 && main) {
+    const C = c.contains('twitch-visible'), duo = c.contains('stream-duo'), w = window.innerWidth;
+    const sOn = sommaireOn, wideOk = w >= 2540;
+    let plan = [];                                    // de la tier list vers le bord droit : [élément, largeur voulue]
+    if (duo) {
+      if (C && on) plan = [[chat, 260], [rs, 310]];
+      else if (C) plan = sOn && wideOk ? [[chat, 300], [sb, 250]] : [[chat, 380]];
+      else if (on) plan = sOn && wideOk ? [[rs, 310], [sb, 250]] : [[rs, 380]];
+      else if (sOn) plan = [[sb, 380]];
+    } else {
+      if (C) plan = [[chat, 380]];
+      else if (on) plan = [[rs, 380]];
+      else if (sOn) plan = [[sb, 380]];
+    }
+    if (plan.length) {
+      const cs = getComputedStyle(main), contentRight = main.getBoundingClientRect().right - (parseFloat(cs.paddingRight) || 0);
+      const bR = document.body.getBoundingClientRect(), edge = bR.left + document.body.clientWidth;      // bord droit de la page : là où commence la barre de défilement
+      const regionW = edge - contentRight, MID = 24;
+      let total = plan.reduce((t, x) => t + x[1], 0) + (plan.length - 1) * MID;
+      const k = total > regionW - 32 ? (regionW - 32 - (plan.length - 1) * MID) / (total - (plan.length - 1) * MID) : 1;
+      if (k > 0.6) {
+        const ws = plan.map(x => Math.floor(x[1] * Math.min(1, k)));
+        total = ws.reduce((t, x) => t + x, 0) + (plan.length - 1) * MID;
+        const m = (regionW - total) / 2;                // marge identique côté tier list et côté bord de page
+        let right = m;
+        for (let i = plan.length - 1; i >= 0; i--) {
+          const e = plan[i][0]; e.style.left = 'auto'; e.style.right = right + 'px'; e.style.width = ws[i] + 'px';
+          right += ws[i] + MID;
+        }
+        const outer = plan[plan.length - 1][0], dx = (edge - m) - outer.getBoundingClientRect().right;   // le « right » des éléments fixes ne part pas toujours du même bord : on corrige l'écart mesuré
+        if (Math.abs(dx) > 0.5) plan.forEach(x => { x[0].style.right = (parseFloat(x[0].style.right) - dx) + 'px'; });
+      }
+    }
+  }
   if (on && stream && c.contains('stream-solo') && c.contains('twitch-visible') && window.innerWidth < 2540 && getComputedStyle(sb).display !== 'none') {   // solo : sorties sous le sommaire, sous la caméra
     const r = sb.getBoundingClientRect(), top = Math.round(r.bottom + 18);
     rs.style.left = r.left + 'px'; rs.style.width = r.width + 'px'; rs.style.top = top + 'px'; rs.style.maxHeight = Math.max(120, window.innerHeight - top - 20) + 'px';
   }
-  const main = document.querySelector('.main'), mainLeft = main ? main.getBoundingClientRect().left + (parseFloat(getComputedStyle(main).paddingLeft) || 0) : 0;   // bord gauche réel des tier lists (marge intérieure comprise)
+  const mainLeft = main ? main.getBoundingClientRect().left + (parseFloat(getComputedStyle(main).paddingLeft) || 0) : 0;   // bord gauche réel des tier lists (marge intérieure comprise)
   let wide = false;
   if (on && !stream && mainLeft > 0) {
     const SW = 250, MID = 40;
