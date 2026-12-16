@@ -1204,6 +1204,10 @@ html { scrollbar-gutter:stable; }
 html:has(.modal-overlay[style*="display: flex"]), html:has(.modal-overlay[style*="display:flex"]) { overflow:hidden; }
 /* Performance : les cartes hors écran sont ignorées par le rendu (tier lists de 500+ chansons) */
 .card { content-visibility:auto; contain-intrinsic-size:140px 140px; }
+/* Les paquets de cartes hors écran ne sont ni dessinés ni testés au survol : le « hit test » du navigateur (qui cherche l'élément sous la souris)
+   parcourait les ~1200 cartes à chaque mouvement de souris, jusqu'à 80 % du temps. La hauteur estimée est affinée en JS (cvEstimate). */
+#tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
+html.cv-off #tiers .cards, html.cv-off .duo-remote-body .cards, html.cv-off .card { content-visibility:visible !important; }
 body.compact-active .card { contain-intrinsic-size:140px 70px; }
 /* Écran ~24" : boutons du menu un peu plus compacts pour laisser la place à la recherche élargie */
 @media (min-width: 1881px) and (max-width: 2300px) {
@@ -5127,8 +5131,10 @@ document.addEventListener('click', e => {
   const c = t.closest && t.closest('[data-create]'); if (c) { relCreate(c.dataset.create); return; }
   const th = t.closest && t.closest('.rel-thumb[data-yt]'); if (th) { const u = th.dataset.yt; if (/^https:\/\/www\.youtube\.com\//.test(u)) window.open(u, '_blank', 'noopener'); }
 });
-document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
-document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
+// Ces écouteurs tournent à chaque mouvement de souris : on sort tout de suite si on n'est pas dans la fenêtre Sorties (closest() force un recalcul de style)
+const relInPanel = t => { const a = document.getElementById('relSidebar'), b = document.getElementById('releasesModal'); return !!t && ((a && a.contains(t)) || (b && b.contains(t))); };
+document.addEventListener('mouseover', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
+document.addEventListener('mouseout', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
 document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayoutSoon()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
     let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
 
@@ -5256,10 +5262,13 @@ async function syncCovers() {
   setTimeout(() => { syncBadge.remove(); isSyncing = false; }, 4000);
 }
 
+let filterWasActive = false;
 function filterCards() {
   const term = document.getElementById("searchBar").value.toLowerCase().trim();
   const clearBtn = document.getElementById("clearSearchBtn");
   if (clearBtn) clearBtn.style.display = term ? "block" : "none";
+  if (!term && !filterWasActive) { const hid = document.querySelector('.card[style*="display: none"]'); if (!hid) return; }   // pas de recherche et rien de masqué : inutile de parcourir les ~1200 cartes
+  filterWasActive = !!term;
   document.querySelectorAll(".card").forEach(card => {
     const want = (!term || card.textContent.toLowerCase().includes(term)) ? "" : "none";
     if (card.style.display !== want) card.style.display = want;
@@ -6270,6 +6279,7 @@ function showSessionCards(sessionId) {
 async function exportPng() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.body.classList.add('no-animations');
+  document.documentElement.classList.add('cv-off');   // l'export doit voir toutes les cartes, même hors écran
   await new Promise(r => setTimeout(r, 300));
 
   if (!window.html2canvas) {
@@ -6301,6 +6311,7 @@ async function exportPng() {
   }
 
   document.body.classList.remove('no-animations');
+  document.documentElement.classList.remove('cv-off');
 }
 
 function moveTierUp(id) {
@@ -6318,7 +6329,13 @@ function moveTierDown(id) {
 function perfPref() { try { return localStorage.getItem('ktier_perf'); } catch (e) { return null; } }
 function perfCount() { return (data && data.tiers ? data.tiers.reduce((n, t) => n + t.songs.length, 0) : 0) + ((data && data.pool) ? data.pool.length : 0) + ((typeof duoRemoteData !== 'undefined' && duoRemoteData && duoRemoteData.tiers) ? duoRemoteData.tiers.reduce((n, t) => n + t.songs.length, 0) : 0); }
 function perfIsOn() { const pf = perfPref(); return pf === 'on' ? true : pf === 'off' ? false : perfCount() >= 450; }
+function cvEstimate() {
+  const lists = document.querySelectorAll('#tiers .cards'); if (!lists.length) return;
+  const w = lists[0].clientWidth || 1200, per = Math.max(1, Math.floor((w - 40 + 16) / 156));
+  lists.forEach(c => { const n = c.children.length, rows = Math.max(1, Math.ceil(n / per)); c.style.containIntrinsicHeight = 'auto ' + Math.max(160, rows * 156 + 24) + 'px'; });
+}
 function perfRefresh() {
+  try { cvEstimate(); } catch (e) {}
   const on = perfIsOn(), root = document.documentElement;
   if (root.classList.contains('perf-lite') !== on) root.classList.toggle('perf-lite', on);
   const st = document.getElementById('perfStatus'); if (st) st.textContent = on ? (perfPref() ? 'ON' : 'AUTO') : 'OFF';
