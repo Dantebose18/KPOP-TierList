@@ -116,7 +116,6 @@ button {
   border-radius: 12px;
   border: 1px solid rgba(128,128,128,0.2);
   background: rgba(128,128,128,0.05);
-  backdrop-filter: blur(4px);
   color: var(--text-main);
   font-size: 13px;
   font-weight: 600;
@@ -357,7 +356,6 @@ body.duo-active .scroll-top-btn { height: 34px; padding: 0 12px; font-size: 11px
   border: var(--card-border);
   border-radius: var(--radius-md);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(8px);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -657,7 +655,7 @@ body.compact-active .card:hover .card-overlay { top: auto; bottom: 0; background
 .btn-uncertain-pos { position: absolute; top: 40px; left: 6px; }
 
 .card-tools button {
-  background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(0,0,0,0.72); border: 1px solid rgba(255,255,255,0.2);
   color: white; padding: 0; width: 28px; height: 28px;
   display: flex; align-items: center; justify-content: center;
   border-radius: 50%; font-size: 13px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
@@ -1236,6 +1234,12 @@ body.compact-active .card { contain-intrinsic-size:140px 70px; }
 .card-overlay strong::after { content:''; position:absolute; left:50%; bottom:0; width:72%; height:1.5px; transform:translateX(-50%); border-radius:2px; background:linear-gradient(90deg, #a5b4fc, #6366f1 45%, #ec4899); }
 .card-overlay span { font-family:'Inter', 'Outfit', sans-serif; font-size:12px; font-weight:400; line-height:1.25; color:#fff; opacity:1; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 body.compact-active .card-overlay strong { padding-bottom:0; margin-bottom:0; overflow:visible; }
+/* Cartes du panneau multi (100 px au lieu de 140) : le texte est réduit en proportion, avec retour à la ligne plutôt qu'une coupe */
+body .duo-remote-body .card-overlay { padding:30px 6px 8px; }
+body .duo-remote-body .card-overlay strong { font-size:10px; letter-spacing:0.025em; line-height:1.15; padding-bottom:4px; margin-bottom:4px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:break-word; }
+body .duo-remote-body .card-overlay strong::after { height:1px; }
+body .duo-remote-body .card-overlay span { font-size:9px; line-height:1.2; -webkit-line-clamp:2; }
+body .duo-remote-body .card-play-btn { width:30px; height:30px; }
 body.compact-active .card-overlay strong::after { display:none; }
 body.compact-active .card:hover .card-overlay { background:linear-gradient(to top, rgba(8,8,18,0.92) 0%, rgba(8,8,18,0.72) 38%, rgba(8,8,18,0.25) 72%, transparent 100%); }
 body.compact-active .card:hover .card-overlay strong { padding-bottom:6px; margin-bottom:5px; overflow:hidden; }
@@ -1325,7 +1329,8 @@ body.sommaire-off .sommaire-sidebar { display:none !important; }
 
 /* Fenêtre « Sorties » : même emplacement que le sommaire ; grand écran = à sa place, sommaire décalé à gauche ; sinon = sous le sommaire */
 :root { --rel-w:min(300px, calc(50vw - 696px)); --rel-left:max(16px, calc(50vw - 680px - var(--rel-w))); }
-.rel-sidebar { display:none; position:fixed; z-index:100; flex-direction:column; overflow:hidden; top:calc(var(--header-height) + 126px + var(--banner-offset)); left:var(--rel-left); width:var(--rel-w); max-height:calc(100vh - 215px); background:var(--card-bg); border:var(--card-border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); backdrop-filter:blur(8px); transition:top .3s ease; }
+.sommaire-sidebar, .twitch-sidebar, .rel-sidebar { transition:none !important; }
+.rel-sidebar { display:none; position:fixed; z-index:100; flex-direction:column; overflow:hidden; top:calc(var(--header-height) + 126px + var(--banner-offset)); left:var(--rel-left); width:var(--rel-w); max-height:calc(100vh - 215px); background:var(--card-bg); border:var(--card-border); border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); }
 .rel-sidebar::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent-gradient); z-index:2; }
 .rel-bar { display:flex; align-items:center; gap:8px; padding:14px 12px 8px 16px; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); }
 .rel-bar .ico { width:14px; height:14px; color:var(--accent-primary); }
@@ -1390,6 +1395,12 @@ html:has(body.mega-open) { overflow:hidden; }
 }
 
 /* ==== Stats : portée, filtres, courbe ==== */
+.duo-seg { margin-bottom:10px; }
+.duo-sess-pick { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
+.duo-sess-pick label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; opacity:.9; }
+.duo-sess-pick select { flex:1; max-width:60%; background:var(--card-bg); color:var(--text-main); border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12px; }
+.duo-evo-title { font-size:12px; font-weight:700; opacity:.7; margin:8px 0 2px; }
+.duo-who { font-size:10px; font-weight:800; opacity:.6; min-width:46px; max-width:70px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase; }
 .stats-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
 .pill-ghost { background:rgba(128,128,128,0.16) !important; color:var(--text-main) !important; }
 .pill-badge { background:rgba(236,72,153,0.9); color:#fff; border-radius:999px; padding:0 6px; font-size:10px; margin-left:2px; }
@@ -3188,7 +3199,7 @@ function layoutDuoPanelCore() {
     const neededOnRight = targetRight;
     const missingOnRight = neededOnRight - available;
     const widthReductionNeeded = missingOnRight * 2;
-    const mainFloor = reserve ? mainWidthForCards(DOCK_MAIN_MIN_CARDS) : DUO_MAIN_MIN_WIDTH;     // avec des fenêtres à loger : au moins 7 cartes de large
+    const mainFloor = reserve ? mainWidthForCards(dockFloorCards) : DUO_MAIN_MIN_WIDTH;     // avec des fenêtres à loger : au moins 7 cartes de large
     const rawTarget = Math.max(mainFloor, mainRect0.width - widthReductionNeeded);
 
     // On cherche le plus grand nombre de cartes principales (140px) dont la
@@ -3769,7 +3780,7 @@ function scoreMapFor(dataset) {
     const score = ((maxScore - i) / maxScore) * 10;
     (t.songs || []).forEach(s => {
       const key = (s.artist + '|' + s.title).toLowerCase().trim();
-      map[key] = { score, artist: s.artist, title: s.title };
+      map[key] = { score, artist: s.artist, title: s.title, sid: s.sessionId || 'Legacy' };
     });
   });
   return map;
@@ -3785,10 +3796,14 @@ function duoAgreementRatio(a, b) {
 
 const DUO_AGREE_THRESHOLD = 0.85; // au-dessus : "d'accord" ; en dessous : "pas d'accord"
 
-function calcDuoComparison() {
+function calcDuoComparison(f) {
   if (!duoRemoteData) return null;
+  f = f || {};
   const myMap = scoreMapFor(data);
   const theirMap = scoreMapFor(duoRemoteData);
+  // Filtre « par session » : on ne garde que les titres de la session choisie (de chaque côté)
+  if (f.mine) Object.keys(myMap).forEach(k => { if (myMap[k].sid !== f.mine) delete myMap[k]; });
+  if (f.theirs) Object.keys(theirMap).forEach(k => { if (theirMap[k].sid !== f.theirs) delete theirMap[k]; });
 
   const myKeys = Object.keys(myMap);
   const commonKeys = myKeys.filter(k => theirMap[k]);
@@ -3817,16 +3832,61 @@ function calcDuoComparison() {
   };
 }
 
+// ---- Stats du multi : vue globale ou par session, courbes d'évolution, artistes préférés / détestés ----
+let duoStatsView = { mode: 'global', mine: '', theirs: '' };
+function setDuoStatsMode(m) { duoStatsView.mode = m; renderDuoStats(); }
+function setDuoStatsSession(side, v) { duoStatsView[side] = v; renderDuoStats(); }
+function duoSessionFilter(ds, sid) {
+  if (!sid) return ds;
+  return { tiers: (ds.tiers || []).map(t => Object.assign({}, t, { songs: (t.songs || []).filter(x => (x.sessionId || 'Legacy') === sid) })) };
+}
+function duoStatsControlsHTML() {
+  const v = duoStatsView, who = esc(duoPartnerName || 'Ton ami');
+  let h = `<div class="seg-toggle duo-seg"><button class="${v.mode === 'global' ? 'on' : ''}" onclick="setDuoStatsMode('global')">Global</button><button class="${v.mode === 'session' ? 'on' : ''}" onclick="setDuoStatsMode('session')">Par session</button></div>`;
+  if (v.mode === 'session') {
+    const opt = (list, cur) => `<option value="">Toutes</option>` + list.map(x => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''}>${esc(x.label)} (${x.count})</option>`).join('');
+    h += `<div class="duo-sess-pick"><label>Ta session<select onchange="setDuoStatsSession('mine', this.value)">${opt(sessionSeries(data), v.mine)}</select></label>
+      <label>Session de ${who}<select onchange="setDuoStatsSession('theirs', this.value)">${opt(sessionSeries(duoRemoteData || { tiers: [] }), v.theirs)}</select></label></div>`;
+  }
+  return h;
+}
+function duoEvolutionHTML() {
+  const mine = sessionSeries(data), theirs = sessionSeries(duoRemoteData || { tiers: [] });
+  const one = (title, series) => `<div class="duo-evo-title">${title}</div>` + (series.length >= 2 ? lineChartSVG(series)
+    : '<div class="duo-empty-note" style="padding:8px 0;">Il faut au moins 2 sessions avec des titres classés.</div>');
+  return `<div class="stat-title" style="margin-top:16px;">📈 Évolution des sessions</div>${one('Toi', mine)}${one(esc(duoPartnerName || 'Ton ami'), theirs)}`;
+}
+function duoArtistsHTML(mineDs, theirDs) {
+  const rm = computeArtistRankings([mineDs]), rt = computeArtistRankings([theirDs]);
+  const who = esc(duoPartnerName || 'Ton ami');
+  const best = r => r.slice(0, 3), worst = r => r.length > 3 ? r.slice(-3).reverse() : [];
+  const rows = (list, cls, name) => list.length ? list.map(r => `<div class="rank-item ${cls}" style="padding:6px 8px;"><span class="duo-who">${name}</span><span class="rank-name" style="font-size:12px;">${esc(r.name)}</span><span class="rank-avg" style="font-size:11px;">${r.points} / 100</span></div>`).join('') : `<div class="duo-empty-note" style="padding:4px 0;">${name} : pas assez de données.</div>`;
+  // Artistes classés par les deux : moyenne de leurs points
+  const tm = {}; rm.forEach(r => { tm[r.name] = r; });
+  const both = rt.filter(r => tm[r.name]).map(r => ({ name: r.name, a: parseInt(tm[r.name].points), b: parseInt(r.points) }));
+  const bothRow = (r, cls) => `<div class="rank-item ${cls}" style="padding:6px 8px;"><span class="rank-name" style="font-size:12px;">${esc(r.name)}</span><span class="rank-avg" style="font-size:11px;">Toi ${r.a} / Lui ${r.b}</span></div>`;
+  // « tous les deux » : il faut que les DEUX soient du même avis (le plus bas des deux pour adorer, le plus haut pour détester)
+  const love = both.filter(r => Math.min(r.a, r.b) >= 50).sort((x, y) => Math.min(y.a, y.b) - Math.min(x.a, x.b)).slice(0, 3);
+  const hate = both.filter(r => Math.max(r.a, r.b) < 50).sort((x, y) => Math.max(x.a, x.b) - Math.max(y.a, y.b)).slice(0, 3);
+  let h = `<div class="stat-title" style="margin-top:16px;">💜 Artistes préférés</div>${rows(best(rm), 'top', 'Toi')}${rows(best(rt), 'top', who)}
+    <div class="stat-title" style="margin-top:14px;">💔 Artistes détestés</div>${rows(worst(rm), 'flop', 'Toi')}${rows(worst(rt), 'flop', who)}`;
+  if (love.length) h += `<div class="stat-title" style="margin-top:14px;">🤝 Artistes qu'on adore tous les deux</div>${love.map(r => bothRow(r, 'top')).join('')}`;
+  if (hate.length) h += `<div class="stat-title" style="margin-top:14px;">🙅 Artistes qu'on déteste tous les deux</div>${hate.map(r => bothRow(r, 'flop')).join('')}`;
+  return h;
+}
+
 function renderDuoStats() {
   const el = document.getElementById('duoStatsBody');
   if (!el || duoState !== 'active') return;
-  const s = calcDuoComparison();
+  const f = duoStatsView.mode === 'session' ? { mine: duoStatsView.mine, theirs: duoStatsView.theirs } : {};
+  const s = calcDuoComparison(f);
   if (!s) { el.innerHTML = `<div class="duo-empty-note">En attente des données...</div>`; return; }
+  const ctl = duoStatsControlsHTML();
+  const extra = duoEvolutionHTML() + duoArtistsHTML(duoSessionFilter(data, f.mine), duoSessionFilter(duoRemoteData, f.theirs));
   if (s.commonCount === 0) {
-    el.innerHTML = `<div class="duo-empty-note">Pas encore de chansons en commun entre vos deux tier lists.</div>`;
+    el.innerHTML = ctl + `<div class="duo-empty-note">Pas encore de chansons en commun ${f.mine || f.theirs ? 'entre ces sessions' : 'entre vos deux tier lists'}.</div>` + extra;
     return;
   }
-
   const diff = s.myAvg - s.theirAvg;
   let verdict;
   if (Math.abs(diff) < 0.3) {
@@ -3837,7 +3897,7 @@ function renderDuoStats() {
     verdict = `${duoPartnerName || 'Ton ami'} note en moyenne ${Math.abs(diff).toFixed(1)} pt de plus que toi.`;
   }
 
-  let html = `
+  let html = ctl + `
     <div class="stat-row"><strong>Chansons en commun :</strong> <span>${s.commonCount}</span></div>
     <div class="stat-row"><strong>Taux d'accord :</strong> <span>${s.agreementPct}%</span></div>
     <div class="stat-row"><strong>D'accord sur :</strong> <span>${s.agreeCount} chanson(s)</span></div>
@@ -3870,6 +3930,7 @@ function renderDuoStats() {
   }
 
   html += renderDuoDistributionChart();
+  html += extra;
 
   el.innerHTML = html;
 }
@@ -4828,13 +4889,14 @@ const DOCK_MID = 24, DOCK_MIN_MARGIN = 14;
 const DOCK_WEIGHT = { rel: 1000, som: 100, chat: 10 };
 let dockState = { placed: { rel: false, som: false, chat: false }, plan: null };
 let dockReserve = 0, dockMainCap = 0, dockBusy = false, dockChatNote = false;
-const DOCK_MAIN_MIN_CARDS = 7, DOCK_CAM_MIN_W = 420;
+const DOCK_MAIN_MIN_CARDS = 7, DOCK_CAM_MIN_W = 420, DOCK_SOM_MIN_H = 110;
+let dockFloorCards = DOCK_MAIN_MIN_CARDS;
 function dockSetCams(w) {
   const st = document.documentElement.style;
   if (!w) { st.removeProperty('--cam-w'); st.removeProperty('--cam2-top'); return; }
   st.setProperty('--cam-w', w + 'px'); st.setProperty('--cam2-top', 'calc(var(--cam1-top) + ' + Math.round(w * 0.75) + 'px + 2vh)');
 }
-function dockResetTweaks() { dockReserve = 0; dockMainCap = 0; dockSetCams(0); }
+function dockResetTweaks() { dockReserve = 0; dockMainCap = 0; dockFloorCards = DOCK_MAIN_MIN_CARDS; dockSetCams(0); }
 const dockEl = k => document.getElementById(k === 'rel' ? 'relSidebar' : k === 'som' ? 'sommaireSidebar' : 'twitchSidebar');
 function dockProbe(id, top, left) {
   let e = document.getElementById(id);
@@ -4886,7 +4948,7 @@ function dockEval(a, stack, en, g) {
   if (!wl || !wr) return null;
   const availL = window.innerHeight - g.leftTop - (g.solo ? 20 : 90);
   if (L.length && availL < 150) return null;
-  if (stack) { const est = data.tiers.length * 37 + 45; if (availL < est + 18 + (g.solo ? 360 : 160)) return null; }   // sous la caméra : on n'empile que si les Sorties gardent une vraie hauteur
+  if (stack) { if (availL < DOCK_SOM_MIN_H + 18 + (g.solo ? 360 : 300)) return null; }   // le sommaire peut se réduire : il suffit qu'il reste une petite liste + des Sorties lisibles   // sous la caméra : on n'empile que si les Sorties gardent une vraie hauteur
   let score = 0;
   Object.keys(a).forEach(k => {
     if (a[k] === 'X') return;
@@ -4939,7 +5001,12 @@ function dockApply(plan, g, en) {
       if (col.length === 1) put(col[0], left, plan.wl[i], top, mh);
       else {                                                    // sommaire au-dessus, sorties dessous
         put('som', left, plan.wl[i], top, mh);
-        const t2 = Math.round(dockEl('som').getBoundingClientRect().bottom + 18);
+        // Les Sorties passent avant le sommaire : on plafonne celui-ci (il défile alors en interne) pour garder aux Sorties une hauteur lisible
+        const sEl = dockEl('som'), sTop = sEl.getBoundingClientRect().top, colH = window.innerHeight - sTop - (g.solo ? 20 : 90);
+        const relMin = g.solo ? 420 : 340;
+        const somH = Math.max(DOCK_SOM_MIN_H, Math.min(sEl.getBoundingClientRect().height, colH - 18 - relMin));
+        sEl.style.maxHeight = Math.round(somH) + 'px';
+        const t2 = Math.round(sTop + sEl.getBoundingClientRect().height + 18);
         put('rel', left, plan.wl[i], t2, Math.max(150, window.innerHeight - t2 - (g.solo ? 20 : 90)) + 'px');
       }
     });
@@ -4957,6 +5024,18 @@ function dockApply(plan, g, en) {
   if (en.chat && !P.chat) { if (!dockChatNote) { dockChatNote = true; showToast('Tchat masqué : plus assez de place (les Sorties et le sommaire passent avant).', 'ℹ️'); } }
   else dockChatNote = false;
   relRoot();
+}
+// La réserve (fixe, centrée sur l'écran) suit exactement la largeur et la position de la tier list,
+// même quand celle-ci est rétrécie ou décalée (multi, fenêtres latérales) : elle ne dépasse plus jamais.
+function alignPoolToTier() {
+  const pool = document.querySelector('.pool-container'), tier = document.querySelector('.main .tier');
+  if (!pool || !tier) return;
+  if (window.innerWidth <= 768) { pool.style.left = ''; pool.style.width = ''; return; }
+  const r = tier.getBoundingClientRect();
+  if (!r.width) return;
+  pool.style.setProperty('max-width', 'none', 'important');
+  pool.style.width = Math.min(r.width, 1200) + 'px';
+  pool.style.left = (r.left + r.width / 2) + 'px';
 }
 function relLayout() {
   if (dockBusy) return; dockBusy = true;
@@ -4989,14 +5068,28 @@ function relLayout() {
           }
         }
         for (let n = want.length; n >= 1 && !done; n--) { const sub = want.slice(0, n), p2 = run(resFor(sub), 0, 0); if (placedAll(p2, sub) && panelOk(false)) { plan = p2; done = true; } }
+        if (!done && en.rel) {      // dernier recours : les Sorties doivent rester visibles, la tier list peut descendre à 5 cartes de large
+          for (const fl of [6, 5]) {
+            dockResetTweaks(); dockFloorCards = fl; dockReserve = resFor(['rel']); layoutDuoPanelCore(); g = dockGeom();
+            const p2 = dockPlan(en, g); if (placedAll(p2, ['rel']) && panelOk(false)) { plan = p2; done = true; break; }
+          }
+        }
         if (!done) { dockResetTweaks(); layoutDuoPanelCore(); g = dockGeom(); plan = dockPlan(en, g); }
       }
     }
     dockApply(plan, g, en);
-  } finally { dockBusy = false; }
+  } finally { dockBusy = false; try { alignPoolToTier(); relLayoutSig = relLayoutSigNow(); } catch (e) {} }
 }
-window.addEventListener('resize', () => { try { relLayout(); } catch (e) {} });
-document.addEventListener('transitionend', e => { if (e.target && (e.target.id === 'sommaireSidebar')) { try { relLayout(); } catch (er) {} } });
+let relLayoutQueued = false, relLayoutSig = '';
+function relLayoutSigNow() { const sb = document.getElementById('sommaireSidebar'); return [innerWidth, innerHeight, document.body.clientWidth, sb ? sb.offsetHeight : 0, data && data.tiers ? data.tiers.length : 0].join('|'); }
+function relLayoutSoon(force) {
+  if (relLayoutQueued) return;
+  if (!force && relLayoutSigNow() === relLayoutSig) return;   // rien d'extérieur n'a changé (ex. c'est notre propre placement qui a bougé la page)
+  relLayoutQueued = true;
+  requestAnimationFrame(() => { relLayoutQueued = false; try { relLayout(); } catch (e) {} });
+}
+window.addEventListener('resize', () => relLayoutSoon());
+document.addEventListener('transitionend', e => { if (e.target && (e.target.id === 'sommaireSidebar')) relLayoutSoon(); });
 document.addEventListener('click', e => {
   const t = e.target;
   const x = t.closest && t.closest('[data-x]'); if (x) { e.stopPropagation(); relRemove(x.dataset.x); return; }
@@ -5005,8 +5098,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('mouseover', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
-document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayout()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
-    let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayout(); } }, 700); } catch (e) {} });
+document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayoutSoon()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
+    let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
