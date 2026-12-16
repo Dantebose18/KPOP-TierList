@@ -156,7 +156,6 @@ button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.
   border: var(--card-border);
   border-radius: var(--radius-md);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(8px);
 }
 
 input[type="text"] {
@@ -332,8 +331,6 @@ body.dark .btn-group {
   border: var(--card-border);
   color: var(--text-main);
   box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   z-index: 900;
   cursor: pointer;
   transition: all 0.25s ease;
@@ -423,7 +420,7 @@ iframe.twitch-iframe { flex: 1; width: 100%; border: none; border-bottom-left-ra
   background: var(--card-bg); border: 2px solid #9146FF;
   padding: 15px 25px; border-radius: var(--radius-md);
   box-shadow: 0 4px 20px rgba(145, 70, 255, 0.4);
-  z-index: 2000; display: none; backdrop-filter: blur(12px);
+  z-index: 2000; display: none;
   text-align: center; color: var(--text-main); min-width: 300px;
 }
 #twitchVoteOverlay button { margin-top: 10px; background: #9146FF; color: white; border: none; width: 100%; justify-content: center; }
@@ -444,8 +441,6 @@ iframe.twitch-iframe { flex: 1; width: 100%; border: none; border-bottom-left-ra
   gap: 15px;
   font-size: 13px;
   font-weight: 600;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 @keyframes slideDown {
@@ -554,6 +549,14 @@ input[type="color"] { position: absolute; top: -50%; left: -50%; width: 200%; he
 }
 
 body.edit-active .card { cursor: pointer; }
+/* Mode fluide : mêmes cartes, mais sans les effets coûteux à redessiner (masque du liseré, lueurs, ombres floues, transitions) */
+html.perf-lite .card::before, html.perf-lite .card::after { display:none !important; }
+html.perf-lite .card { box-shadow:none !important; transition:none !important; border:2px solid rgba(165,180,252,0.45) !important; }
+html.perf-lite #tiers .card:hover:not(.dragging), html.perf-lite .pool .card:hover:not(.dragging) { transform:none !important; box-shadow:none !important; border-color:#fff !important; }
+html.perf-lite .card.is-favorite { border-color:#ec4899 !important; box-shadow:0 0 0 2px rgba(236,72,153,0.75) !important; }
+html.perf-lite .card.is-uncertain { border-color:#f59e0b !important; box-shadow:0 0 0 2px rgba(245,158,11,0.75) !important; }
+html.perf-lite .card.selected { border-color:#818cf8 !important; box-shadow:0 0 0 2px #818cf8 !important; }
+html.perf-lite .tier, html.perf-lite .pool-container { box-shadow:none !important; }
 
 .card.selected {
   border-color: var(--accent-primary) !important;
@@ -692,8 +695,6 @@ body.no-animations *, body.no-animations *::before, body.no-animations *::after 
   width: 380px;
   max-width: 95vw;
   background: var(--card-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   border: var(--card-border);
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
   box-shadow: 0 -8px 40px rgba(0,0,0,0.2);
@@ -995,8 +996,7 @@ body.dark .auth-icon-btn { background: rgba(0,0,0,0.2); }
 .toast-banner {
   position: fixed; top: 14px; left: 50%; transform: translateX(-50%) translateY(-30px);
   background: var(--card-bg); border: var(--card-border); border-radius: 30px;
-  padding: 12px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  padding: 12px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
   font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 600; color: var(--text-main);
   z-index: 3000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease, transform 0.3s ease;
   max-width: 90vw; text-align: center;
@@ -1533,6 +1533,10 @@ body.touch-dragging .placeholder { animation:none; }
         <button onclick="toggleSommaire()" id="btn-sommaire" title="Afficher ou masquer le sommaire" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
           Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
+        </button>
+        <button onclick="togglePerf()" id="btn-perf" title="Allège l'affichage des cartes pour garder un glisser-déposer fluide avec beaucoup de chansons (auto à partir d'environ 450)" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Mode fluide <span id="perfStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">AUTO</span>
         </button>
         <button onclick="relTogglePanel()" id="btn-releases" title="Afficher ou masquer la fenêtre des sorties du mois" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
@@ -6295,6 +6299,17 @@ function moveTierDown(id) {
   if (index < data.tiers.length - 1) { [data.tiers[index+1], data.tiers[index]] = [data.tiers[index], data.tiers[index+1]]; save(); render(); }
 }
 
+// ---- Mode fluide : cartes allégées (sans liseré en masque, lueurs ni ombres floues) pour les très grosses tier lists ----
+// Auto : activé dès ~450 chansons (tier list + réserve), sauf si tu as choisi toi-même ON/OFF dans Affichage.
+function perfPref() { try { return localStorage.getItem('ktier_perf'); } catch (e) { return null; } }
+function perfCount() { return (data && data.tiers ? data.tiers.reduce((n, t) => n + t.songs.length, 0) : 0) + ((data && data.pool) ? data.pool.length : 0) + ((typeof duoRemoteData !== 'undefined' && duoRemoteData && duoRemoteData.tiers) ? duoRemoteData.tiers.reduce((n, t) => n + t.songs.length, 0) : 0); }
+function perfIsOn() { const pf = perfPref(); return pf === 'on' ? true : pf === 'off' ? false : perfCount() >= 450; }
+function perfRefresh() {
+  const on = perfIsOn(), root = document.documentElement;
+  if (root.classList.contains('perf-lite') !== on) root.classList.toggle('perf-lite', on);
+  const st = document.getElementById('perfStatus'); if (st) st.textContent = on ? (perfPref() ? 'ON' : 'AUTO') : 'OFF';
+}
+function togglePerf() { try { localStorage.setItem('ktier_perf', perfIsOn() ? 'off' : 'on'); } catch (e) {} perfRefresh(); }
 function render(){
   const tiersDiv = document.getElementById("tiers");
   tiersDiv.innerHTML = "";
@@ -6396,6 +6411,7 @@ function render(){
   });
 
   if (typeof duoState !== 'undefined' && duoState === 'active') renderDuoStats();
+  try { perfRefresh(); } catch (e) {}
 }
 
 function adjustColor(color, amount) {
