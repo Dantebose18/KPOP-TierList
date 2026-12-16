@@ -557,6 +557,17 @@ html.perf-lite .card.is-favorite { border-color:#ec4899 !important; box-shadow:0
 html.perf-lite .card.is-uncertain { border-color:#f59e0b !important; box-shadow:0 0 0 2px rgba(245,158,11,0.75) !important; }
 html.perf-lite .card.selected { border-color:#818cf8 !important; box-shadow:0 0 0 2px #818cf8 !important; }
 html.perf-lite .tier, html.perf-lite .pool-container { box-shadow:none !important; }
+/* Solo : flous « verre » d'origine. En multi (beaucoup de cartes à redessiner), ils restent désactivés. */
+body:not(.duo-active) button, body:not(.duo-active) .input-section { backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+body:not(.duo-active) .input-section { backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+body:not(.duo-active) .card-tools button { background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+body:not(.duo-active) .sommaire-sidebar, body:not(.duo-active) .rel-sidebar { backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+body:not(.duo-active) .edit-fab { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+body:not(.duo-active) #twitchVoteOverlay, body:not(.duo-active) #sessionFilterBanner, body:not(.duo-active) .toast-banner { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
+body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
+/* Réserve : version « verre flou » d'origine (bouton dédié dans Affichage) */
+html.pool-blur .pool-container { background:var(--card-bg) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+body:not(.duo-active) #btn-perf { display:none; }
 
 .card.selected {
   border-color: var(--accent-primary) !important;
@@ -1206,7 +1217,7 @@ html:has(.modal-overlay[style*="display: flex"]), html:has(.modal-overlay[style*
 .card { content-visibility:auto; contain-intrinsic-size:140px 140px; }
 /* Les paquets de cartes hors écran ne sont ni dessinés ni testés au survol : le « hit test » du navigateur (qui cherche l'élément sous la souris)
    parcourait les ~1200 cartes à chaque mouvement de souris, jusqu'à 80 % du temps. La hauteur estimée est affinée en JS (cvEstimate). */
-#tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
+body.duo-active #tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
 html.cv-off #tiers .cards, html.cv-off .duo-remote-body .cards, html.cv-off .card { content-visibility:visible !important; }
 body.compact-active .card { contain-intrinsic-size:140px 70px; }
 /* Écran ~24" : boutons du menu un peu plus compacts pour laisser la place à la recherche élargie */
@@ -1538,7 +1549,11 @@ body.touch-dragging .placeholder { animation:none; }
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
           Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
         </button>
-        <button onclick="togglePerf()" id="btn-perf" title="Allège l'affichage des cartes pour garder un glisser-déposer fluide avec beaucoup de chansons (auto à partir d'environ 450)" class="group-btn">
+        <button onclick="togglePoolBlur()" id="btn-poolblur" title="Réserve en verre flou (design d'origine) ou en version sans flou, plus légère" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M9.5 6h.01M14.5 6h.01"/></svg>
+          Réserve floue <span id="poolBlurStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">AUTO</span>
+        </button>
+        <button onclick="togglePerf()" id="btn-perf" title="Multi : allège l'affichage des cartes pour garder un glisser-déposer fluide avec beaucoup de chansons (auto à partir d'environ 450)" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
           Mode fluide <span id="perfStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">AUTO</span>
         </button>
@@ -3697,6 +3712,7 @@ function toggleDuoView() {
 }
 
 function updateDuoWidgetUI() {
+  try { perfRefresh(); } catch (e) {}
   const labelBtn = document.getElementById('duoLabelBtn');
   const content = document.getElementById('duoDropdownContent');
   if (!labelBtn || !content) return;
@@ -3859,7 +3875,8 @@ function calcDuoComparison(f) {
 }
 
 // ---- Stats du multi : vue globale ou par session, courbes d'évolution, artistes préférés / détestés ----
-let duoStatsView = { mode: 'global', mine: '', theirs: '' };
+let duoStatsView = { mode: 'global', mine: '', theirs: '', evo: 'me' };
+function setDuoEvo(v) { duoStatsView.evo = v; renderDuoStats(); }
 function setDuoStatsMode(m) { duoStatsView.mode = m; renderDuoStats(); }
 function setDuoStatsSession(side, v) { duoStatsView[side] = v; renderDuoStats(); }
 function duoSessionFilter(ds, sid) {
@@ -3877,10 +3894,11 @@ function duoStatsControlsHTML() {
   return h;
 }
 function duoEvolutionHTML() {
-  const mine = sessionSeries(data), theirs = sessionSeries(duoRemoteData || { tiers: [] });
-  const one = (title, series) => `<div class="duo-evo-title">${title}</div>` + (series.length >= 2 ? lineChartSVG(series)
-    : '<div class="duo-empty-note" style="padding:8px 0;">Il faut au moins 2 sessions avec des titres classés.</div>');
-  return `<div class="stat-title" style="margin-top:16px;">📈 Évolution des sessions</div>${one('Toi', mine)}${one(esc(duoPartnerName || 'Ton ami'), theirs)}`;
+  const me = duoStatsView.evo !== 'them', who = esc(duoPartnerName || 'Ton ami');
+  const series = sessionSeries(me ? data : (duoRemoteData || { tiers: [] }));
+  const tog = `<div class="seg-toggle"><button class="${me ? 'on' : ''}" onclick="setDuoEvo('me')">Toi</button><button class="${me ? '' : 'on'}" onclick="setDuoEvo('them')">${who}</button></div>`;
+  const chart = series.length >= 2 ? lineChartSVG(series) : '<div class="duo-empty-note" style="padding:8px 0;">Il faut au moins 2 sessions avec des titres classés.</div>';
+  return `<div class="stat-title-row" style="margin-top:16px;"><div class="stat-title">📈 Évolution des sessions</div>${tog}</div>${chart}`;
 }
 function duoArtistsHTML(mineDs, theirDs) {
   const rm = computeArtistRankings([mineDs]), rt = computeArtistRankings([theirDs]);
@@ -5063,13 +5081,18 @@ function dockApply(plan, g, en) {
 // La réserve (fixe, centrée sur l'écran) suit exactement la largeur et la position de la tier list,
 // même quand celle-ci est rétrécie ou décalée (multi, fenêtres latérales) : elle ne dépasse plus jamais.
 function alignPoolToTier() {
-  const pool = document.querySelector('.pool-container'), tier = document.querySelector('.main .tier');
-  if (!pool || !tier) return;
+  const pool = document.querySelector('.pool-container'), tier = document.querySelector('.main .tier'), cards = document.querySelector('.main .tier .cards');
+  if (!pool || !tier || !cards) return;
   if (window.innerWidth <= 768) { pool.style.left = ''; pool.style.width = ''; return; }
   const r = tier.getBoundingClientRect();
   if (!r.width) return;
+  // Même principe que le design d'origine : la réserve affiche UNE carte de moins que la tier list (8 -> 7, 7 -> 6…), sans espace perdu à droite.
+  // Carte 140 px ; écart 16 px dans les tiers, 14 px dans la réserve ; marges internes 20 px + bordure 1 px.
+  const n = Math.max(1, Math.floor((cards.clientWidth - 40 + 16) / 156));
+  const m = n >= 5 ? n - 1 : n;
+  const w = Math.min(154 * m + 28, window.innerWidth - 24);
   pool.style.setProperty('max-width', 'none', 'important');
-  pool.style.width = Math.min(r.width, 1200) + 'px';
+  pool.style.width = w + 'px';
   pool.style.left = (r.left + r.width / 2) + 'px';
 }
 function relLayout() {
@@ -6329,18 +6352,24 @@ function moveTierDown(id) {
 function perfPref() { try { return localStorage.getItem('ktier_perf'); } catch (e) { return null; } }
 function perfCount() { return (data && data.tiers ? data.tiers.reduce((n, t) => n + t.songs.length, 0) : 0) + ((data && data.pool) ? data.pool.length : 0) + ((typeof duoRemoteData !== 'undefined' && duoRemoteData && duoRemoteData.tiers) ? duoRemoteData.tiers.reduce((n, t) => n + t.songs.length, 0) : 0); }
 function perfIsOn() { const pf = perfPref(); return pf === 'on' ? true : pf === 'off' ? false : perfCount() >= 450; }
+function perfLiteActive() { return typeof duoState !== 'undefined' && duoState === 'active' && perfIsOn(); }   // le mode fluide n'existe qu'en multi
+function poolBlurPref() { try { return localStorage.getItem('ktier_poolblur'); } catch (e) { return null; } }
+function poolBlurIsOn() { const pf = poolBlurPref(); return pf === 'on' ? true : pf === 'off' ? false : !perfLiteActive(); }   // auto : flou, sauf en mode fluide
 function cvEstimate() {
   const lists = document.querySelectorAll('#tiers .cards'); if (!lists.length) return;
   const w = lists[0].clientWidth || 1200, per = Math.max(1, Math.floor((w - 40 + 16) / 156));
   lists.forEach(c => { const n = c.children.length, rows = Math.max(1, Math.ceil(n / per)); c.style.containIntrinsicHeight = 'auto ' + Math.max(160, rows * 156 + 24) + 'px'; });
 }
 function perfRefresh() {
-  try { cvEstimate(); } catch (e) {}
-  const on = perfIsOn(), root = document.documentElement;
-  if (root.classList.contains('perf-lite') !== on) root.classList.toggle('perf-lite', on);
-  const st = document.getElementById('perfStatus'); if (st) st.textContent = on ? (perfPref() ? 'ON' : 'AUTO') : 'OFF';
+  const root = document.documentElement, lite = perfLiteActive(), blur = poolBlurIsOn();
+  if (root.classList.contains('perf-lite') !== lite) root.classList.toggle('perf-lite', lite);
+  if (root.classList.contains('pool-blur') !== blur) root.classList.toggle('pool-blur', blur);
+  const st = document.getElementById('perfStatus'); if (st) st.textContent = lite ? (perfPref() ? 'ON' : 'AUTO') : (perfPref() === 'on' ? 'ON' : perfPref() ? 'OFF' : 'AUTO');
+  const sb = document.getElementById('poolBlurStatus'); if (sb) sb.textContent = blur ? (poolBlurPref() ? 'ON' : 'AUTO') : (poolBlurPref() ? 'OFF' : 'AUTO');
+  if (document.body.classList.contains('duo-active')) { try { cvEstimate(); } catch (e) {} }
 }
-function togglePerf() { try { localStorage.setItem('ktier_perf', perfIsOn() ? 'off' : 'on'); } catch (e) {} perfRefresh(); }
+function togglePerf() { try { localStorage.setItem('ktier_perf', perfLiteActive() ? 'off' : 'on'); } catch (e) {} perfRefresh(); }
+function togglePoolBlur() { try { localStorage.setItem('ktier_poolblur', poolBlurIsOn() ? 'off' : 'on'); } catch (e) {} perfRefresh(); try { alignPoolToTier(); } catch (e) {} }
 function render(){
   const tiersDiv = document.getElementById("tiers");
   tiersDiv.innerHTML = "";
@@ -6478,7 +6507,6 @@ function createCard(song){
     }
     draggedId = song.id;
     document.body.classList.add("is-dragging");
-    dragFreezeRemote(true);
     
     setTimeout(() => {
       if (!placeholder) {
