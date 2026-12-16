@@ -6447,6 +6447,7 @@ function createCard(song){
     }
     draggedId = song.id;
     document.body.classList.add("is-dragging");
+    dragFreezeRemote(true);
     
     setTimeout(() => {
       if (!placeholder) {
@@ -6471,6 +6472,7 @@ function createCard(song){
 
   card.addEventListener("dragend", () => {
     document.body.classList.remove("is-dragging");
+    dragFreezeRemote(false);
     selectedIds.forEach(id => {
       const c = document.getElementById(`card-${id}`);
       if(c) c.classList.remove("dragging", "selected");
@@ -6574,6 +6576,18 @@ let cardSnapshot = [];
 let snapshotContainer = null;
 let snapshotRows = null;
 
+// Multi : pendant un glisser, le contenu du panneau de l'ami (des centaines de cartes) est mis en pause (non rendu) :
+// chaque déplacement de la carte décale la page, et le navigateur recalculait aussi tout ce panneau à chaque fois.
+function dragFreezeRemote(on) {
+  const ids = ['duoRemoteBody', 'duoStatsBody'];
+  ids.forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    if (on) {
+      if (duoState !== 'active' || el.style.display === 'none') return;
+      const h = el.offsetHeight; el.style.containIntrinsicSize = 'auto ' + h + 'px'; el.style.contentVisibility = 'hidden'; el.dataset.frozen = '1';
+    } else if (el.dataset.frozen) { el.style.contentVisibility = ''; el.style.containIntrinsicSize = ''; delete el.dataset.frozen; }
+  });
+}
 function captureSnapshot(container) {
   snapshotContainer = container;
   snapshotRows = null;
@@ -6705,7 +6719,7 @@ function setupDrop(container, tierId){
     cardSnapshot = [];
     snapshotContainer = null;
 
-    document.body.classList.remove("is-dragging");
+    document.body.classList.remove("is-dragging"); dragFreezeRemote(false);
     selectedIds.forEach(id => {
       const c = document.getElementById(`card-${id}`);
       if (c) c.classList.remove("dragging", "selected");
