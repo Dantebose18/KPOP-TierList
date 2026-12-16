@@ -3512,11 +3512,14 @@ async function handleDuoSessionRow(row) {
   }
 
   if (!wasActive) setTimeout(() => relBroadcast('sync'), 1500);   // chacun envoie sa liste du mois à l'autre
+  // Mon propre enregistrement ne change rien chez l'ami : inutile de re-télécharger et de redessiner toute sa tier list
+  if (wasActive && row.last_change_by && row.last_change_by === currentUser.id) return;
   await fetchDuoRemoteData();
 }
 
 // Récupère la tier list complète du partenaire via une requête normale
 // (jamais via le canal temps réel, qui ne sert que de signal léger).
+let duoRemoteRaw = '', duoRemotePending = false;
 async function fetchDuoRemoteData() {
   if (!duoPartnerTierlistId) return;
   try {
@@ -3527,15 +3530,25 @@ async function fetchDuoRemoteData() {
       .maybeSingle();
     if (error) throw error;
     if (row) {
+      const raw = JSON.stringify(row.tier_data);
+      if (raw === duoRemoteRaw && duoRemoteData) return;     // rien n'a changé chez l'ami
+      duoRemoteRaw = raw;
       const previous = duoRemoteData;
       duoRemoteData = row.tier_data;
-      renderRemoteBoard();
-      renderDuoStats();
-      highlightDuoChanges(previous, duoRemoteData);
+      duoRemotePending = { previous };
+      if (draggedId || (typeof tdActive !== 'undefined' && tdActive)) return;   // en plein glisser : on redessine à la fin, sans saccade
+      duoApplyRemote();
     }
   } catch (err) {
     console.warn("Erreur de récupération de la tier list du partenaire:", err);
   }
+}
+function duoApplyRemote() {
+  if (!duoRemotePending) return;
+  const previous = duoRemotePending.previous; duoRemotePending = false;
+  renderRemoteBoard();
+  renderDuoStats();
+  highlightDuoChanges(previous, duoRemoteData);
 }
 
 // Repère où se trouve une chanson (quel tier, ou la réserve) dans un état donné.
@@ -3558,11 +3571,12 @@ function highlightDuoChanges(prevData, newData) {
   (newData.tiers || []).forEach(t => t.songs.forEach(s => allIds.add(s.id)));
   (newData.pool || []).forEach(s => allIds.add(s.id));
 
+  const locMap = ds => { const m = new Map(); (ds.tiers || []).forEach((t, i) => t.songs.forEach(x => m.set(x.id, 'tier-' + i))); (ds.pool || []).forEach(x => { if (!m.has(x.id)) m.set(x.id, 'pool'); }); return m; };
+  const prevLoc = locMap(prevData), newLoc = locMap(newData);
   const changedIds = [];       // tout changement (pour le petit flash visuel)
   const tierPlacementIds = []; // uniquement les placements dans un tier (pour le scroll)
   allIds.forEach(id => {
-    const before = duoSongLocationKey(prevData, id);
-    const after = duoSongLocationKey(newData, id);
+    const before = prevLoc.get(id) || null, after = newLoc.get(id) || null;
     if (before === after) return;
     changedIds.push(id);
     if (after && after.startsWith('tier-')) tierPlacementIds.push(id);
@@ -3634,7 +3648,7 @@ async function leaveDuoSession() {
 
 function resetDuoState() {
   stopDuoHeartbeat();
-  duoChannel = null; duoCode = null; duoState = 'solo'; duoRemoteData = null;
+  duoChannel = null; duoCode = null; duoState = 'solo'; duoRemoteData = null; duoRemoteRaw = ''; duoRemotePending = false;
   duoPartnerName = null; duoPartnerUserId = null; duoPartnerTierlistId = null; duoMyTierlistId = null;
   duoView = 'board';
   duoAutoAddEnabled = true;
@@ -3893,7 +3907,7 @@ function duoArtistsHTML(mineDs, theirDs) {
 
 function renderDuoStats() {
   const el = document.getElementById('duoStatsBody');
-  if (!el || duoState !== 'active') return;
+  if (!el || duoState !== 'active' || duoView !== 'stats') return;   // pas de calcul tant que l'onglet Stats n'est pas ouvert
   const f = duoStatsView.mode === 'session' ? { mine: duoStatsView.mine, theirs: duoStatsView.theirs } : {};
   const s = calcDuoComparison(f);
   if (!s) { el.innerHTML = `<div class="duo-empty-note">En attente des données...</div>`; return; }
@@ -6473,6 +6487,7 @@ function createCard(song){
   card.addEventListener("dragend", () => {
     document.body.classList.remove("is-dragging");
     dragFreezeRemote(false);
+    if (duoRemotePending) setTimeout(duoApplyRemote, 50);
     selectedIds.forEach(id => {
       const c = document.getElementById(`card-${id}`);
       if(c) c.classList.remove("dragging", "selected");
@@ -7183,6 +7198,7 @@ function tdAutoScroll() {
 }
 function tdCleanup() {
   tdActive = false; tdCard = null; tdScrollSpeed = 0;
+  if (typeof duoRemotePending !== 'undefined' && duoRemotePending) setTimeout(duoApplyRemote, 50);
   if (tdRAF) { cancelAnimationFrame(tdRAF); tdRAF = null; }
   if (tdMoveRAF) { cancelAnimationFrame(tdMoveRAF); tdMoveRAF = null; }
   if (tdGhost) { tdGhost.remove(); tdGhost = null; }
