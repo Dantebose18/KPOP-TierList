@@ -558,10 +558,7 @@ html.perf-lite .card.is-uncertain { border-color:#f59e0b !important; box-shadow:
 html.perf-lite .card.selected { border-color:#818cf8 !important; box-shadow:0 0 0 2px #818cf8 !important; }
 html.perf-lite .tier, html.perf-lite .pool-container { box-shadow:none !important; }
 /* Solo : flous « verre » d'origine. En multi (beaucoup de cartes à redessiner), ils restent désactivés. */
-body:not(.duo-active) button, body:not(.duo-active) .input-section { backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
-body:not(.duo-active) .input-section { backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
 body:not(.duo-active) .card-tools button { background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
-body:not(.duo-active) .sommaire-sidebar, body:not(.duo-active) .rel-sidebar { backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
 body:not(.duo-active) .edit-fab { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
 body:not(.duo-active) #twitchVoteOverlay, body:not(.duo-active) #sessionFilterBanner, body:not(.duo-active) .toast-banner { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
@@ -2025,6 +2022,7 @@ body.touch-dragging .placeholder { animation:none; }
         </div>
       </div>
       <div style="display:flex; gap:8px;">
+        <button class="duo-leave-btn" onclick="toggleDuoPanel()" title="Masquer la fenêtre multi (la session reste active)">Masquer</button>
         <button class="duo-leave-btn" id="duoStatsToggleBtn" style="border-color:rgba(99,102,241,0.35); color:var(--accent-primary);" onclick="toggleDuoView()">📊 Stats</button>
         <button class="duo-leave-btn" onclick="leaveDuoSession()">Quitter</button>
       </div>
@@ -3121,6 +3119,20 @@ let duoPartnerTierlistId = null;
 let duoMyTierlistId = null;
 let duoRemoteData = null;
 let duoView = 'board'; // 'board' | 'stats'
+// Masquer / réafficher la fenêtre multi sans quitter la session (la page repasse alors en mise en page solo)
+let duoPanelHidden = false;
+function toggleDuoPanel() { duoPanelHidden = !duoPanelHidden; applyDuoPanelVisibility(); }
+function applyDuoPanelVisibility() {
+  const panel = document.getElementById('duoRemotePanel');
+  if (!panel || duoState !== 'active') return;
+  panel.style.display = duoPanelHidden ? 'none' : 'block';
+  document.body.classList.toggle('duo-active', !duoPanelHidden);
+  if (!duoPanelHidden) { duoRemotePending = false; try { renderRemoteBoard(); renderDuoStats(); } catch (e) {} }
+  updateDuoWidgetUI();
+  try { perfRefresh(); } catch (e) {}
+  setTimeout(() => { try { relLayout(); } catch (e) {} }, 0);
+  setTimeout(updateHeaderHeight, 50);
+}
 let duoAutoAddEnabled = true;   // ajout automatique des cartes de l'autre
 let duoAudioSyncEnabled = true; // écoute synchronisée des extraits
 
@@ -3193,7 +3205,7 @@ function layoutDuoPanelCore() {
   const panel = document.getElementById('duoRemotePanel');
   const main = document.querySelector('.main');
   const body = document.getElementById('duoRemoteBody');
-  if (!panel || !main || !body || duoState !== 'active' || panel.style.display === 'none') return;
+  if (!panel || !main || !body || duoState !== 'active' || panel.style.display === 'none') { if (main) resetDuoMainWidth(); return; }
 
   resetDuoMainWidth();
   if (typeof dockMainCap === 'number' && dockMainCap > 0) {     // plafond demandé par le placement des fenêtres (tier list limitée à N cartes)
@@ -3564,6 +3576,7 @@ async function fetchDuoRemoteData() {
 }
 function duoApplyRemote() {
   if (!duoRemotePending) return;
+  if (duoPanelHidden) return;   // masqué : redessiné à la réouverture
   const previous = duoRemotePending.previous; duoRemotePending = false;
   renderRemoteBoard();
   renderDuoStats();
@@ -3669,7 +3682,7 @@ function resetDuoState() {
   stopDuoHeartbeat();
   duoChannel = null; duoCode = null; duoState = 'solo'; duoRemoteData = null; duoRemoteRaw = ''; duoRemotePending = false;
   duoPartnerName = null; duoPartnerUserId = null; duoPartnerTierlistId = null; duoMyTierlistId = null;
-  duoView = 'board';
+  duoView = 'board'; duoPanelHidden = false;
   duoAutoAddEnabled = true;
   duoAudioSyncEnabled = true;
   if (isDuoRemotePlayback) stopPreview(true);
@@ -3723,6 +3736,7 @@ function updateDuoWidgetUI() {
       <div style="padding:8px 10px 10px 10px; font-size:12px; color:var(--text-muted); border-bottom:1px solid rgba(128,128,128,0.15); margin-bottom:4px;">
         Session active avec <strong style="color:var(--text-main);">${duoPartnerName || 'ton ami'}</strong>
       </div>
+      <button class="group-btn" onclick="toggleDuoPanel()">${ICON.users}${duoPanelHidden ? 'Afficher la fenêtre multi' : 'Masquer la fenêtre multi'}</button>
       <button class="group-btn" onclick="copyDuoCode(this)">${ICON.copy}Copier le code (${duoCode || ''})</button>
       <label class="duo-toggle-row">
         <span>Ajout auto des cartes</span>
