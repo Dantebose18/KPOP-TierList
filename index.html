@@ -584,7 +584,6 @@ body.edit-active .uncertain-badge { display: none !important; }
   100% { box-shadow: 0 0 25px var(--accent-fav), inset 0 0 15px rgba(236, 72, 153, 0.6); border-color: var(--accent-fav); }
 }
 
-body.is-dragging .card { transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s !important; }
 body.is-dragging .cards { transition: none !important; }
 
 .card.dragging {
@@ -632,7 +631,6 @@ body.is-dragging .cards { transition: none !important; }
   padding-left: 3px; 
 }
 .card:hover .card-play-btn { opacity: 1; transform: translate(-50%, -50%) scale(1); pointer-events: auto; }
-body.is-dragging .card .card-play-btn { opacity: 0 !important; pointer-events: none !important; }
 body.edit-active .card-play-btn { display: none; }
 .card-play-btn.playing { background: var(--accent-secondary); border-color: var(--accent-secondary); padding-left: 0; }
 .card-play-btn.muted-btn { background: rgba(0,0,0,0.8); border-color: rgba(255,255,255,0.3); padding-left: 0; cursor: not-allowed; }
@@ -1290,7 +1288,7 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
 }
 body.sommaire-off .sommaire-sidebar { display:none !important; }
 @media (max-width: 1750px) { #btn-stream-solo, #btn-stream-duo, #btn-stream-frames { display:none; } }
-@media (max-width: 1672px) { #btn-sommaire { display:none; } }
+@media (max-width: 1672px) { #btn-sommaire, #btn-releases { display:none; } .rel-sidebar, #releasesModal { display:none !important; } }   /* écran trop étroit : sommaire et Sorties sont masqués, comme le tchat */
 
 
 /* ==== Sorties du mois (import Kpopping) ==== */
@@ -1399,6 +1397,12 @@ html:has(body.mega-open) { overflow:hidden; }
 .duo-sess-pick { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
 .duo-sess-pick label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; opacity:.9; }
 .duo-sess-pick select { flex:1; max-width:60%; background:var(--card-bg); color:var(--text-main); border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12px; }
+.duo-vs { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; }
+.duo-vs-head { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; opacity:.6; padding:0 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.duo-vs-cell { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:10px; background:rgba(128,128,128,.1); border:1px solid var(--border); min-width:0; }
+.duo-vs-cell.top { border-left:3px solid #22c55e; } .duo-vs-cell.flop { border-left:3px solid #ef4444; } .duo-vs-cell.empty { opacity:.4; justify-content:center; }
+.duo-vs-name { font-size:12px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.duo-vs-pts { font-size:11px; opacity:.75; flex:none; }
 .duo-evo-title { font-size:12px; font-weight:700; opacity:.7; margin:8px 0 2px; }
 .duo-who { font-size:10px; font-weight:800; opacity:.6; min-width:46px; max-width:70px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-transform:uppercase; }
 .stats-controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
@@ -3860,7 +3864,15 @@ function duoArtistsHTML(mineDs, theirDs) {
   const rm = computeArtistRankings([mineDs]), rt = computeArtistRankings([theirDs]);
   const who = esc(duoPartnerName || 'Ton ami');
   const best = r => r.slice(0, 3), worst = r => r.length > 3 ? r.slice(-3).reverse() : [];
-  const rows = (list, cls, name) => list.length ? list.map(r => `<div class="rank-item ${cls}" style="padding:6px 8px;"><span class="duo-who">${name}</span><span class="rank-name" style="font-size:12px;">${esc(r.name)}</span><span class="rank-avg" style="font-size:11px;">${r.points} / 100</span></div>`).join('') : `<div class="duo-empty-note" style="padding:4px 0;">${name} : pas assez de données.</div>`;
+  // En vis-à-vis : une ligne = toi à gauche, ton ami à droite (même rang)
+  const cell = (r, cls) => r ? `<div class="duo-vs-cell ${cls}"><span class="duo-vs-name">${esc(r.name)}</span><span class="duo-vs-pts">${r.points}</span></div>` : '<div class="duo-vs-cell empty">—</div>';
+  const vs = (a, c, cls) => {
+    const n = Math.max(a.length, c.length);
+    if (!n) return '<div class="duo-empty-note" style="padding:4px 0;">Pas assez de données.</div>';
+    let h = `<div class="duo-vs"><div class="duo-vs-head">Toi</div><div class="duo-vs-head">${who}</div>`;
+    for (let i = 0; i < n; i++) h += cell(a[i], cls) + cell(c[i], cls);
+    return h + '</div>';
+  };
   // Artistes classés par les deux : moyenne de leurs points
   const tm = {}; rm.forEach(r => { tm[r.name] = r; });
   const both = rt.filter(r => tm[r.name]).map(r => ({ name: r.name, a: parseInt(tm[r.name].points), b: parseInt(r.points) }));
@@ -3868,8 +3880,8 @@ function duoArtistsHTML(mineDs, theirDs) {
   // « tous les deux » : il faut que les DEUX soient du même avis (le plus bas des deux pour adorer, le plus haut pour détester)
   const love = both.filter(r => Math.min(r.a, r.b) >= 50).sort((x, y) => Math.min(y.a, y.b) - Math.min(x.a, x.b)).slice(0, 3);
   const hate = both.filter(r => Math.max(r.a, r.b) < 50).sort((x, y) => Math.max(x.a, x.b) - Math.max(y.a, y.b)).slice(0, 3);
-  let h = `<div class="stat-title" style="margin-top:16px;">💜 Artistes préférés</div>${rows(best(rm), 'top', 'Toi')}${rows(best(rt), 'top', who)}
-    <div class="stat-title" style="margin-top:14px;">💔 Artistes détestés</div>${rows(worst(rm), 'flop', 'Toi')}${rows(worst(rt), 'flop', who)}`;
+  let h = `<div class="stat-title" style="margin-top:16px;">💜 Artistes préférés</div>${vs(best(rm), best(rt), 'top')}
+    <div class="stat-title" style="margin-top:14px;">💔 Artistes détestés</div>${vs(worst(rm), worst(rt), 'flop')}`;
   if (love.length) h += `<div class="stat-title" style="margin-top:14px;">🤝 Artistes qu'on adore tous les deux</div>${love.map(r => bothRow(r, 'top')).join('')}`;
   if (hate.length) h += `<div class="stat-title" style="margin-top:14px;">🙅 Artistes qu'on déteste tous les deux</div>${hate.map(r => bothRow(r, 'flop')).join('')}`;
   return h;
@@ -4873,6 +4885,7 @@ function relSetSort(k) { rel.opts.sort = k; relUi.panel = null; relSave(); relRe
 // ---- Fenêtre « Sorties » : affichage, position, repli en fenêtre modale sur petit écran
 function relShown() { const v = localStorage.getItem('ktier_rel_show'); return v === null ? rel.items.length > 0 : v === 'on'; }
 function relTogglePanel(force) {
+  if (window.innerWidth <= 1672) return;   // écran trop petit : la fenêtre Sorties n'existe pas
   const wantOn = typeof force === 'boolean' ? force : !(relShown() && dockState.placed.rel);
   try { localStorage.setItem('ktier_rel_show', wantOn ? 'on' : 'off'); } catch (e) {}
   relLayout();
