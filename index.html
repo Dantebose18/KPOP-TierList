@@ -4789,11 +4789,20 @@ function relImport(raw) {
 // ---- Partage en multi : la liste importée par l'un arrive chez l'autre ----
 function relBroadcast(kind) {
   if (!duoChannel || duoState !== 'active' || !currentUser || !rel.items.length) return;
-  try { duoChannel.send({ type: 'broadcast', event: 'duo-releases', payload: { from: currentUser.id, kind, data: { source: 'kpopping', month: rel.month, exportedAt: rel.exportedAt, items: rel.items } } }); } catch (e) {}
+  try {
+    const views = {};
+    rel.items.forEach(x => { const v = x.mv && rel.views[x.mv]; if (v && v.n >= 0) views[x.mv] = v.n; });   // l'ami ne redemande pas les vues à YouTube
+    const rows = rel.items.map(x => [x.path, x.day, x.artist, x.title, x.titleTrack, x.type, x.languages, x.mv]);
+    duoChannel.send({ type: 'broadcast', event: 'duo-releases', payload: { from: currentUser.id, kind, month: rel.month, n: rel.items.length, data: { source: 'kpopping', month: rel.month, exportedAt: rel.exportedAt, rows, views } } });
+  } catch (e) {}
 }
 function relReceive(payload) {
   try {
-    const r = relSanitize(JSON.stringify(payload.data));
+    // contrôle bon marché : même mois et pas plus de sorties que chez moi -> rien à apprendre, on n'analyse rien
+    if (rel.items.length && payload.month && payload.month === rel.month && Number(payload.n) <= rel.items.length) return;
+    const d = payload.data || {};
+    if (Array.isArray(d.rows)) d.items = d.rows.slice(0, 601).map(a => Array.isArray(a) ? ({ path: a[0], day: a[1], artist: a[2], title: a[3], titleTrack: a[4], type: a[5], languages: a[6], mv: a[7] }) : null);
+    const r = relSanitize(JSON.stringify(d));
     const mine = rel.items.length > 0, sameMonth = mine && r.month && r.month === rel.month;
     if (payload.kind === 'sync' && mine && !sameMonth) return;              // synchro à la connexion : je n'écrase pas ma propre liste
     if (sameMonth) {                                                        // même mois : on ajoute seulement les sorties qui me manquent
@@ -4801,6 +4810,10 @@ function relReceive(payload) {
       if (!add.length) return;
       rel.items = rel.items.concat(add).sort((a, b) => (a.day || '').localeCompare(b.day || ''));
     } else { rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt; rel.removed = []; }
+    if (d.views && typeof d.views === 'object') {
+      const t = Date.now();
+      r.items.forEach(x => { const n = x.mv && Number(d.views[x.mv]); if (x.mv && !rel.views[x.mv] && Number.isFinite(n) && n >= 0) rel.views[x.mv] = { n: Math.floor(n), t }; });
+    }
     relSave(); try { localStorage.removeItem('ktier_rel_show'); } catch (e) {}
     relLayout(); relRender();
     showToast(`${duoPartnerName || 'Ton ami'} a partagé les sorties de ${relMonthLabel(rel.month)}.`, '🎵');
