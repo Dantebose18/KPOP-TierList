@@ -1499,7 +1499,7 @@ body.touch-dragging .placeholder { animation:none; }
 .cat-bar-fill { height:100%; background:var(--accent-gradient); transition:width 0.3s; }
 .cat-nf { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .cat-nf span { padding:3px 10px; border-radius:999px; background:rgba(245,158,11,0.16); color:#f59e0b; font-size:12px; }
-.td-marker { position:fixed; left:0; top:0; width:5px; border-radius:3px; background:var(--accent-gradient); box-shadow:0 0 12px rgba(236,72,153,0.75); z-index:4900; pointer-events:none; will-change:transform; }
+.td-marker { position:fixed; left:0; top:0; box-sizing:border-box; border-radius:var(--radius-md); border:2px dashed var(--accent-primary); background:rgba(99,102,241,0.22); z-index:4900; pointer-events:none; will-change:transform; }
 </style>
 </head>
 <body class="dark">
@@ -7243,15 +7243,15 @@ function tdMarkerPlace(container) {
   const before = getInsertionPoint(tdLast.x, tdLast.y);
   tdTarget = container; tdBefore = before;
   if (!tdMarker) return;
-  let x, y, h;
-  if (before) { const sn = cardSnapshot.find(c => c.el === before); if (sn) { x = sn.left - 7; y = sn.top; h = sn.height; } }
-  else if (cardSnapshot.length) { const sn = cardSnapshot[cardSnapshot.length - 1]; x = sn.right + 2; y = sn.top; h = sn.height; }
-  if (x === undefined) { const r = container.getBoundingClientRect(); x = r.left + 8; y = r.top + 8; h = 140; }
+  let x, y, h, w = 140;
+  if (before) { const sn = cardSnapshot.find(c => c.el === before); if (sn) { x = sn.left; y = sn.top; h = sn.height; w = sn.width; } }
+  else if (cardSnapshot.length) { const sn = cardSnapshot[cardSnapshot.length - 1]; const cr = container.getBoundingClientRect(); x = Math.min(sn.right + 16, cr.right - sn.width - 8); y = sn.top; h = sn.height; w = sn.width; }
+  if (x === undefined) { const r = container.getBoundingClientRect(); x = r.left + 20; y = r.top + 20; h = 140; }
   y += tdSnapY - tdSY;
-  const k = Math.round(x) + '|' + Math.round(y) + '|' + Math.round(h);
+  const k = Math.round(x) + '|' + Math.round(y) + '|' + Math.round(h) + '|' + Math.round(w);
   if (k === tdMarkKey) return;
   tdMarkKey = k;
-  tdMarker.style.height = h + 'px';
+  tdMarker.style.height = h + 'px'; tdMarker.style.width = w + 'px';
   tdMarker.style.transform = `translate(${x}px, ${y}px)`;
   tdMarker.style.display = 'block';
 }
