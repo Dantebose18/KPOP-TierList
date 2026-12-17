@@ -563,6 +563,8 @@ body:not(.duo-active) .edit-fab { backdrop-filter:blur(10px); -webkit-backdrop-f
 body:not(.duo-active) #twitchVoteOverlay, body:not(.duo-active) #sessionFilterBanner, body:not(.duo-active) .toast-banner { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
 /* Pendant un déplacement de carte, aucun flou en direct (le fond reste quasi identique) : moins de recalculs à chaque image */
+/* Indispensable : Chrome fabrique l'image de la carte qu'on déplace APRÈS ce bloc ; une carte posée dans une zone au flou « backdrop-filter » (réserve) y apparaît invisible. */
+html.pool-blur body.is-dragging .pool-container { backdrop-filter:none; -webkit-backdrop-filter:none; }
 body.is-dragging .card-tools button, body.is-dragging .edit-fab, body.is-dragging #miniPlayer { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 /* Réserve : version « verre flou » d'origine (bouton dédié dans Affichage) */
 html.pool-blur .pool-container { background:var(--card-bg) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
@@ -5188,7 +5190,7 @@ const relInPanel = t => { const a = document.getElementById('relSidebar'), b = d
 document.addEventListener('mouseover', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
 document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayoutSoon()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
-    let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
+    let lastML = -1; setInterval(() => { if (document.body.classList.contains('is-dragging')) return; const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
