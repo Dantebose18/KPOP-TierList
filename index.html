@@ -6400,7 +6400,7 @@ function ensureFull(card) {
   return card;
 }
 function cardLite(card) {
-  if (!card || card._kids || !card.firstChild) return;
+  if (!card || card._kids || !card.firstChild || card.classList.contains('dragging') || card.classList.contains('selected')) return;
   card._q = card.textContent.toLowerCase();             // la recherche continue de fonctionner sur les cartes allégées
   const f = document.createDocumentFragment();
   while (card.firstChild) f.appendChild(card.firstChild);
@@ -6469,6 +6469,7 @@ function perfRefresh() {
 function togglePerf() { try { localStorage.setItem('ktier_perf', perfLiteActive() ? 'off' : 'on'); } catch (e) {} perfRefresh(); }
 function togglePoolBlur() { try { localStorage.setItem('ktier_poolblur', poolBlurIsOn() ? 'off' : 'on'); } catch (e) {} perfRefresh(); try { alignPoolToTier(); } catch (e) {} }
 function render(){
+  const keepScrollY = window.scrollY;
   const tiersDiv = document.getElementById("tiers");
   tiersDiv.innerHTML = "";
   const sommaireList = document.getElementById("sommaireList");
@@ -6571,6 +6572,7 @@ function render(){
   if (typeof duoState !== 'undefined' && duoState === 'active') renderDuoStats();
   try { perfRefresh(); } catch (e) {}
   try { winRefresh(); } catch (e) {}
+  if (keepScrollY > 0 && Math.abs(window.scrollY - keepScrollY) > 2) window.scrollTo({ top: keepScrollY, behavior: 'instant' });   // la liste vidée puis reconstruite ne doit pas faire sauter la page
 }
 
 function adjustColor(color, amount) {
@@ -6888,7 +6890,7 @@ function setupDrop(container, tierId){
     draggedId = null;
     currentDragAfter = undefined;
 
-    setTimeout(() => { rebuildDataFromDOM(); save(); updateCounters(); }, 10);
+    setTimeout(() => { rebuildDataFromDOM(); save(); updateCounters(); try { winRefresh(); } catch (e) {} }, 10);
   });
 }
 
@@ -7375,8 +7377,9 @@ function tdDrop() {
     const fragment = document.createDocumentFragment();
     selectedIds.forEach(id => { const el = document.getElementById(`card-${id}`); if (el) fragment.appendChild(el); });
     container.insertBefore(fragment, before && before.parentNode === container ? before : null);
+    selectedIds.forEach(id => { const el = document.getElementById(`card-${id}`); if (el) { el._far = false; ensureFull(el); } });
     tdCleanup();
-    setTimeout(() => { rebuildDataFromDOM(); save(); updateCounters(); }, 10);
+    setTimeout(() => { rebuildDataFromDOM(); save(); updateCounters(); try { winRefresh(); } catch (e) {} }, 10);
   } else {
     tdCleanup();
   }
@@ -7416,7 +7419,8 @@ if (DND_POINTER) {
   document.addEventListener('pointerdown', e => {
     if (e.pointerType === 'touch' || e.button !== 0 || tdActive) return;
     const t = e.target, card = t && t.closest ? t.closest('.card') : null;
-    if (!card || t.closest('.card-play-btn') || t.closest('.card-tools') || card.classList.contains('td-ghost')) return;
+    // (on peut saisir la carte par son bouton lecture ou ses outils : sans mouvement c'est un clic normal, avec mouvement c'est un glisser)
+    if (!card || card.classList.contains('td-ghost')) return;
     if (!card.closest('#tiers .cards, .pool')) return;
     tdCard = card; tdStart = { x: e.clientX, y: e.clientY }; pdDown = true;
   }, true);
