@@ -7242,18 +7242,15 @@ function tdCapture(container) { captureSnapshot(container); tdOnScroll(); tdSnap
 function tdMarkerPlace(container) {
   const before = getInsertionPoint(tdLast.x, tdLast.y);
   tdTarget = container; tdBefore = before;
-  if (!tdMarker) return;
-  let x, y, h, w = 140;
-  if (before) { const sn = cardSnapshot.find(c => c.el === before); if (sn) { x = sn.left; y = sn.top; h = sn.height; w = sn.width; } }
-  else if (cardSnapshot.length) { const sn = cardSnapshot[cardSnapshot.length - 1]; const cr = container.getBoundingClientRect(); x = Math.min(sn.right + 16, cr.right - sn.width - 8); y = sn.top; h = sn.height; w = sn.width; }
-  if (x === undefined) { const r = container.getBoundingClientRect(); x = r.left + 20; y = r.top + 20; h = 140; }
-  y += tdSnapY - tdSY;
-  const k = Math.round(x) + '|' + Math.round(y) + '|' + Math.round(h) + '|' + Math.round(w);
-  if (k === tdMarkKey) return;
-  tdMarkKey = k;
-  tdMarker.style.height = h + 'px'; tdMarker.style.width = w + 'px';
-  tdMarker.style.transform = `translate(${x}px, ${y}px)`;
-  tdMarker.style.display = 'block';
+  // L'emplacement en pointillés est inséré dans la liste (les cartes se décalent pour lui faire de la place), comme avant :
+  // seulement quand le point d'insertion change, jamais à chaque mouvement.
+  if (!placeholder) {
+    placeholder = document.createElement('div');
+    placeholder.className = 'placeholder';
+    if (compactMode) placeholder.style.height = '70px';
+  }
+  const want = before && before.parentNode === container ? before : null;
+  if (placeholder.parentNode !== container || placeholder.nextSibling !== want) container.insertBefore(placeholder, want);
 }
 function tdGhostMove() {
   if (tdGhost) tdGhost.style.transform = `translate(${tdLast.x - tdOff.x}px, ${tdLast.y - tdOff.y}px) scale(1.06) rotate(2deg)`;
@@ -7272,9 +7269,6 @@ function tdBegin() {
   document.body.classList.add('touch-dragging', 'is-dragging');
   try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch (e) {}
   const rect = card.getBoundingClientRect();
-  tdMarker = document.createElement('div');
-  tdMarker.className = 'td-marker'; tdMarker.style.display = 'none';
-  document.body.appendChild(tdMarker);
   try { ensureFull(card); } catch (e) {}
   tdGhost = card.cloneNode(true);
   tdGhost.removeAttribute('id'); tdGhost.classList.remove('dragging', 'selected'); tdGhost.classList.add('td-ghost');
