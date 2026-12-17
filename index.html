@@ -566,8 +566,6 @@ body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop
 body.is-dragging .card-tools button, body.is-dragging .edit-fab, body.is-dragging #miniPlayer { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 /* Réserve : version « verre flou » d'origine (bouton dédié dans Affichage) */
 html.pool-blur .pool-container { background:var(--card-bg) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
-/* Pendant qu'on déplace une carte, le flou en direct de la réserve (grande zone fixe qui recalcule à chaque image) est coupé : le fond reste opaque, donc quasi identique */
-html.pool-blur body.is-dragging .pool-container { backdrop-filter:none; -webkit-backdrop-filter:none; }
 body:not(.duo-active) #btn-perf { display:none; }
 
 .card.selected {
