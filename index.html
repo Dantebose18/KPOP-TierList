@@ -6594,6 +6594,19 @@ function createCard(song){
   };
 
   card.addEventListener("dragstart", (e) => {
+    // Image de la carte qu'on déplace : copie propre posée hors écran. Chrome la rend parfois transparente quand la carte
+    // se trouve dans une zone à effets (flou de réserve, masques, conteneurs à rendu différé) ; une copie isolée est toujours visible.
+    try {
+      if (e.dataTransfer && e.dataTransfer.setDragImage) {
+        ensureFull(card); const r = card.getBoundingClientRect(), g = card.cloneNode(true);
+        g.removeAttribute('id'); g.removeAttribute('draggable'); g.classList.remove('selected', 'dragging', 'lite');
+        g.querySelectorAll('.card-tools, .card-play-btn').forEach(n => n.remove());
+        g.style.cssText += ';position:fixed;left:-3000px;top:0;margin:0;transform:none;opacity:1;pointer-events:none;width:' + r.width + 'px;height:' + r.height + 'px;';
+        document.body.appendChild(g);
+        e.dataTransfer.setDragImage(g, Math.max(0, Math.min(r.width, e.clientX - r.left)), Math.max(0, Math.min(r.height, e.clientY - r.top)));
+        setTimeout(() => g.remove(), 0);
+      }
+    } catch (err) {}
     if (!selectedIds.has(song.id)) {
       selectedIds.clear();
       document.querySelectorAll('.card.selected').forEach(c => c.classList.remove('selected'));
