@@ -1286,6 +1286,25 @@ body.compact-active .card:hover .card-overlay strong::after { display:block; }
 }
 @media (max-width: 480px) { header.mega-open .header-right { grid-template-columns:1fr; } }
 
+
+/* ==== Un seul style de bouton : blanc au repos, violet quand c'est activé, pastille ON/OFF à droite ==== */
+.group-btn .pill { margin-left:auto; font-size:10px; font-weight:700; letter-spacing:0.04em; padding:2px 7px; border-radius:10px; background:rgba(128,128,128,0.2); color:var(--text-muted); }
+.group-btn.active-state .pill { background:var(--accent-primary); color:#fff; }
+.group-title { padding:10px 12px 4px; font-size:10px; font-weight:700; letter-spacing:0.09em; text-transform:uppercase; color:var(--text-muted); opacity:0.85; }
+.group-title:not(:first-child) { margin-top:4px; border-top:1px solid rgba(128,128,128,0.15); padding-top:12px; }
+/* même bouton dans les fenêtres (Multi : Stats / Quitter) et même croix de fermeture sur toutes les fenêtres */
+.duo-leave-btn { background:transparent; border:1px solid rgba(128,128,128,0.28); color:var(--text-main); border-radius:10px; padding:6px 12px; font-size:12px; font-weight:600; font-family:'Outfit',sans-serif; box-shadow:none; transform:none; }
+.duo-leave-btn:hover { background:rgba(128,128,128,0.12); color:var(--accent-primary); transform:none; box-shadow:none; }
+.duo-leave-btn.active-state { background:rgba(99,102,241,0.15); color:var(--accent-primary); border-color:rgba(99,102,241,0.4); }
+.twitch-header { display:flex; align-items:center; gap:8px; padding:14px 12px 8px 16px; background:transparent; border-bottom:none; font-size:12px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--text-muted); justify-content:flex-start; border-radius:16px 16px 0 0; }
+.twitch-header .ico { width:14px; height:14px; color:var(--accent-primary); }
+.twitch-header input { margin-left:auto; text-transform:none; letter-spacing:0; }
+.twitch-header .rel-close { margin-left:0; }
+.twitch-sidebar { border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,0.28); overflow:hidden; }
+.twitch-sidebar::before { content:''; position:absolute; left:0; right:0; top:0; height:2px; background:var(--accent-gradient); z-index:2; }
+.sommaire-header .rel-close { margin-left:auto; }
+.duo-remote-header .rel-close { margin-left:4px; }
+
 /* ==== Mode streameur : la tier list ne bouge pas ; la caméra est centrée dans la marge de gauche ==== */
 #streamFrames { display:none; }
 @media (min-width: 1750px) {
@@ -1410,6 +1429,21 @@ html:has(body.mega-open) { overflow:hidden; }
 .duo-seg { margin-bottom:10px; }
 .duo-sess-pick { display:flex; flex-direction:column; gap:6px; margin-bottom:12px; }
 .duo-sess-pick label { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; opacity:.9; }
+
+.duo-sess-pick { gap:8px; }
+.duo-sess-pick-one { position:relative; }
+.duo-sess-btn { display:flex; align-items:center; gap:10px; width:100%; padding:8px 12px; border-radius:10px; border:1px solid rgba(128,128,128,0.28); background:transparent; color:var(--text-main); font-size:12px; font-weight:600; box-shadow:none; transform:none; text-align:left; }
+.duo-sess-btn span { opacity:.7; font-weight:500; }
+.duo-sess-btn b { margin-left:auto; font-weight:700; max-width:60%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.duo-sess-btn i { font-style:normal; opacity:.6; }
+.duo-sess-btn.on { background:rgba(99,102,241,0.15); color:var(--accent-primary); border-color:rgba(99,102,241,0.4); }
+.duo-sess-list { margin-top:6px; max-height:200px; overflow-y:auto; border:1px solid rgba(128,128,128,0.22); border-radius:10px; padding:4px; background:var(--card-bg); }
+.duo-sess-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-radius:8px; font-size:12px; cursor:pointer; }
+.duo-sess-row:hover { background:rgba(128,128,128,0.12); }
+.duo-sess-row input { accent-color:var(--accent-primary); }
+.duo-sess-row span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.duo-sess-row em { font-style:normal; opacity:.55; font-size:11px; }
+.duo-sess-clear { width:100%; margin-top:4px; padding:6px; border-radius:8px; border:none; background:transparent; color:var(--accent-primary); font-size:11px; font-weight:600; box-shadow:none; transform:none; }
 .duo-sess-pick select { flex:1; max-width:60%; background:var(--card-bg); color:var(--text-main); border:1px solid var(--border); border-radius:8px; padding:5px 8px; font-size:12px; }
 .duo-vs { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; }
 .duo-vs-head { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; opacity:.6; padding:0 4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -1537,37 +1571,43 @@ body.touch-dragging .placeholder { animation:none; }
     <div class="btn-group" id="menu-affichage">
       <button class="btn-group-label" onclick="toggleMenu('menu-affichage', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg><span>Affichage</span></button>
       <div class="group-content">
+        <div class="group-title">Thème</div>
         <button onclick="toggleDark()" id="darkBtn" title="Thème Sombre/Clair" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          Thème
+          Thème sombre
+         <span class="pill" id="darkStatus">ON</span>
         </button>
+        <div class="group-title">Interface</div>
         <button onclick="toggleCompact()" id="compactBtn" title="Vue Compacte" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
           Compact
-        </button>
-        <button onclick="toggleSommaire()" id="btn-sommaire" title="Afficher ou masquer le sommaire" class="group-btn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
-          Sommaire <span id="sommaireStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">ON</span>
+         <span class="pill" id="compactStatus">OFF</span>
         </button>
         <button onclick="togglePoolBlur()" id="btn-poolblur" title="Réserve en verre flou (design d'origine) ou en version sans flou, plus légère" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 10h.01M12 10h.01M17 10h.01M9.5 6h.01M14.5 6h.01"/></svg>
-          Réserve floue <span id="poolBlurStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">AUTO</span>
+          Réserve floue
+         <span class="pill" id="poolBlurStatus">AUTO</span>
         </button>
         <button onclick="togglePerf()" id="btn-perf" title="Multi : allège l'affichage des cartes pour garder un glisser-déposer fluide avec beaucoup de chansons (auto à partir d'environ 450)" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-          Mode fluide <span id="perfStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">AUTO</span>
+          Mode fluide
+         <span class="pill" id="perfStatus">AUTO</span>
+        </button>
+        <div class="group-title">Fenêtres</div>
+        <button onclick="toggleSommaire()" id="btn-sommaire" title="Afficher ou masquer le sommaire" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>
+          Sommaire
+         <span class="pill" id="sommaireStatus">ON</span>
         </button>
         <button onclick="relTogglePanel()" id="btn-releases" title="Afficher ou masquer la fenêtre des sorties du mois" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          Sorties <span id="relStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
+          Sorties
+         <span class="pill" id="relStatus">OFF</span>
         </button>
-        <button onclick="toggleTwitch()" title="Afficher/Cacher le Tchat" class="group-btn">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2H3v16h5v4l4-4h5l4-4V2z"/><line x1="9" y1="9" x2="9" y2="14"/><line x1="15" y1="9" x2="15" y2="14"/></svg>
-          Tchat
-        </button>
+        <div class="group-title">Export</div>
         <button onclick="exportPng()" title="Exporter la Tier List en PNG" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-          Export PNG
+          Exporter en PNG
         </button>
       </div>
     </div>
@@ -1575,16 +1615,23 @@ body.touch-dragging .placeholder { animation:none; }
     <div class="btn-group" id="menu-twitch">
       <button class="btn-group-label" onclick="toggleMenu('menu-twitch', event)"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Twitch</span></button>
       <div class="group-content">
+        <div class="group-title">Mise en page stream</div>
+        <button onclick="setStreamMode('solo')" id="btn-stream-solo" title="Mise en page stream : une caméra à gauche" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Mode streameur · Solo <span class="pill" id="streamSoloStatus">OFF</span></button>
+        <button onclick="setStreamMode('duo')" id="btn-stream-duo" title="Mise en page stream : deux caméras à gauche" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Mode streameur · Duo <span class="pill" id="streamDuoStatus">OFF</span></button>
+        <button onclick="toggleStreamFrames()" id="btn-stream-frames" title="Afficher ou masquer les cadres des caméras" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Cadres caméras <span class="pill" id="streamFramesStatus">OFF</span></button>
+        <div class="group-title">Tchat et interactions</div>
+        <button onclick="toggleTwitch()" id="btn-chat" title="Afficher ou masquer le tchat Twitch" class="group-btn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 2H3v16h5v4l4-4h5l4-4V2z"/><line x1="9" y1="9" x2="9" y2="14"/><line x1="15" y1="9" x2="15" y2="14"/></svg>
+          Tchat
+         <span class="pill" id="chatStatus">OFF</span>
+        </button>
         <button onclick="togglePolls()" id="pollToggleBtn" title="Activer/Désactiver les Sondages" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          Sondages <span id="pollStatus" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
+          Sondages <span class="pill" id="pollStatus">OFF</span>
         </button>
         <button onclick="openRequestsModal()" id="btn-requests" title="Requêtes de chansons du chat (!request)" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
-          Requêtes <span id="reqBadge" style="font-size:10px; padding:1px 5px; border-radius:10px; background:rgba(128,128,128,0.2); margin-left:2px;">OFF</span>
+          Requêtes <span class="pill" id="reqBadge">OFF</span>
         </button>
-        <button onclick="setStreamMode('solo')" id="btn-stream-solo" title="Mise en page stream : une caméra à gauche" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Mode streameur · Solo</button>
-        <button onclick="setStreamMode('duo')" id="btn-stream-duo" title="Mise en page stream : deux caméras à gauche" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Mode streameur · Duo</button>
-        <button onclick="toggleStreamFrames()" id="btn-stream-frames" title="Afficher ou masquer les cadres des caméras" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Cadres caméras</button>
       </div>
     </div>
 
@@ -1593,7 +1640,7 @@ body.touch-dragging .placeholder { animation:none; }
       <div class="group-content">
         <button onclick="toggleEdit()" id="editBtn" title="Mode Édition" class="group-btn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          Édition
+          Édition <span class="pill" id="editStatus">OFF</span>
         </button>
         <button onclick="openCatalogModal()" title="Alimenter le catalogue partagé avec tes artistes" class="group-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>Catalogue</button>
         <button onclick="addTier()" title="Ajouter un Tier" class="group-btn" style="color: var(--accent-primary);">
@@ -1981,7 +2028,7 @@ body.touch-dragging .placeholder { animation:none; }
 </div>
 
 <div class="sommaire-sidebar" id="sommaireSidebar">
-  <div class="sommaire-header"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire</div>
+  <div class="sommaire-header"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Sommaire<button type="button" class="rel-close" onclick="toggleSommaire()" title="Masquer la fenêtre" aria-label="Masquer">✕</button></div>
   <div id="sommaireList" class="sommaire-list"></div>
 </div>
 
@@ -1992,8 +2039,9 @@ body.touch-dragging .placeholder { animation:none; }
 
 <div class="twitch-sidebar hidden" id="twitchSidebar">
   <div class="twitch-header">
-    <span style="color: #bfdbfe;">🟣 Tchat Twitch</span>
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Tchat</span>
     <input type="text" id="twitchChannelInput" placeholder="Chaîne..." value="Dantebose" onchange="changeTwitchChannel()" title="Appuyez sur Entrée pour valider">
+    <button type="button" class="rel-close" onclick="toggleTwitch()" title="Masquer la fenêtre" aria-label="Masquer">✕</button>
   </div>
   <iframe id="twitchIframe" src="" class="twitch-iframe"></iframe>
 </div>
@@ -2024,10 +2072,10 @@ body.touch-dragging .placeholder { animation:none; }
           <small><span class="duo-live-dot"></span> En direct</small>
         </div>
       </div>
-      <div style="display:flex; gap:8px;">
-        <button class="duo-leave-btn" onclick="toggleDuoPanel()" title="Masquer la fenêtre multi (la session reste active)">Masquer</button>
-        <button class="duo-leave-btn" id="duoStatsToggleBtn" style="border-color:rgba(99,102,241,0.35); color:var(--accent-primary);" onclick="toggleDuoView()">📊 Stats</button>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="duo-leave-btn" id="duoStatsToggleBtn" onclick="toggleDuoView()">📊 Stats</button>
         <button class="duo-leave-btn" onclick="leaveDuoSession()">Quitter</button>
+        <button type="button" class="rel-close" onclick="toggleDuoPanel()" title="Masquer la fenêtre (la session reste active)" aria-label="Masquer">✕</button>
       </div>
     </div>
     <div class="duo-remote-body" id="duoRemoteBody">
@@ -2095,8 +2143,19 @@ body.touch-dragging .placeholder { animation:none; }
       if (first && first.getBoundingClientRect().top < window.innerHeight * 0.6) active = first;
     }
     const activeId = active ? String(active.id || '').replace('tier-node-', '') : null;
-    document.querySelectorAll('.sommaire-item').forEach(it => it.classList.toggle('active', it.getAttribute('data-tier-id') === activeId));
+    let activeEl = null;
+    document.querySelectorAll('.sommaire-item').forEach(it => { const on = it.getAttribute('data-tier-id') === activeId; it.classList.toggle('active', on); if (on) activeEl = it; });
+    // petite fenêtre (stream, sommaire plafonné) : la liste défile toute seule pour garder la catégorie en cours visible, sans toucher à la page
+    if (activeEl && activeEl.dataset.tierId !== lastSomActive) {
+      lastSomActive = activeEl.dataset.tierId;
+      const list = document.getElementById('sommaireList');
+      if (list && list.scrollHeight > list.clientHeight + 4) {
+        const top = activeEl.offsetTop - list.offsetTop, h = activeEl.offsetHeight, view = list.clientHeight;
+        if (top < list.scrollTop + 8 || top + h > list.scrollTop + view - 8) list.scrollTo({ top: Math.max(0, top - view / 2 + h / 2), behavior: 'smooth' });
+      }
+    }
   };
+  let lastSomActive = null;
   const req = () => { if (!raf) raf = requestAnimationFrame(update); };
   window.addEventListener('scroll', req, { passive: true });
   window.addEventListener('resize', req);
@@ -3722,12 +3781,12 @@ function toggleDuoView() {
   if (duoView === 'stats') {
     boardEl.style.display = 'none';
     statsEl.style.display = 'block';
-    btn.textContent = '🎵 Tier List';
+    btn.textContent = '🎵 Tier List'; btn.classList.add('active-state');
     renderDuoStats();
   } else {
     boardEl.style.display = 'block';
     statsEl.style.display = 'none';
-    btn.textContent = '📊 Stats';
+    btn.textContent = '📊 Stats'; btn.classList.remove('active-state');
   }
 }
 
@@ -3866,8 +3925,8 @@ function calcDuoComparison(f) {
   const myMap = scoreMapFor(data);
   const theirMap = scoreMapFor(duoRemoteData);
   // Filtre « par session » : on ne garde que les titres de la session choisie (de chaque côté)
-  if (f.mine) Object.keys(myMap).forEach(k => { if (myMap[k].sid !== f.mine) delete myMap[k]; });
-  if (f.theirs) Object.keys(theirMap).forEach(k => { if (theirMap[k].sid !== f.theirs) delete theirMap[k]; });
+  if (f.mine && f.mine.length) Object.keys(myMap).forEach(k => { if (!f.mine.includes(myMap[k].sid)) delete myMap[k]; });
+  if (f.theirs && f.theirs.length) Object.keys(theirMap).forEach(k => { if (!f.theirs.includes(theirMap[k].sid)) delete theirMap[k]; });
 
   const myKeys = Object.keys(myMap);
   const commonKeys = myKeys.filter(k => theirMap[k]);
@@ -3897,21 +3956,30 @@ function calcDuoComparison(f) {
 }
 
 // ---- Stats du multi : vue globale ou par session, courbes d'évolution, artistes préférés / détestés ----
-let duoStatsView = { mode: 'global', mine: '', theirs: '', evo: 'me' };
+let duoStatsView = { mode: 'global', mine: [], theirs: [], evo: 'me', open: '' };
 function setDuoEvo(v) { duoStatsView.evo = v; renderDuoStats(); }
 function setDuoStatsMode(m) { duoStatsView.mode = m; renderDuoStats(); }
-function setDuoStatsSession(side, v) { duoStatsView[side] = v; renderDuoStats(); }
-function duoSessionFilter(ds, sid) {
-  if (!sid) return ds;
-  return { tiers: (ds.tiers || []).map(t => Object.assign({}, t, { songs: (t.songs || []).filter(x => (x.sessionId || 'Legacy') === sid) })) };
+function setDuoStatsSession(side, sid, on) {
+  const cur = new Set(duoStatsView[side]); if (on) cur.add(sid); else cur.delete(sid);
+  duoStatsView[side] = [...cur]; renderDuoStats();
+}
+function clearDuoStatsSessions(side) { duoStatsView[side] = []; renderDuoStats(); }
+function toggleDuoSessPick(side) { duoStatsView.open = duoStatsView.open === side ? '' : side; renderDuoStats(); }
+function duoSessionFilter(ds, sids) {
+  if (!sids || !sids.length) return ds;
+  return { tiers: (ds.tiers || []).map(t => Object.assign({}, t, { songs: (t.songs || []).filter(x => sids.includes(x.sessionId || 'Legacy')) })) };
 }
 function duoStatsControlsHTML() {
   const v = duoStatsView, who = esc(duoPartnerName || 'Ton ami');
   let h = `<div class="seg-toggle duo-seg"><button class="${v.mode === 'global' ? 'on' : ''}" onclick="setDuoStatsMode('global')">Global</button><button class="${v.mode === 'session' ? 'on' : ''}" onclick="setDuoStatsMode('session')">Par session</button></div>`;
   if (v.mode === 'session') {
-    const opt = (list, cur) => `<option value="">Toutes</option>` + list.map(x => `<option value="${esc(x.id)}" ${x.id === cur ? 'selected' : ''}>${esc(x.label)} (${x.count})</option>`).join('');
-    h += `<div class="duo-sess-pick"><label>Ta session<select onchange="setDuoStatsSession('mine', this.value)">${opt(sessionSeries(data), v.mine)}</select></label>
-      <label>Session de ${who}<select onchange="setDuoStatsSession('theirs', this.value)">${opt(sessionSeries(duoRemoteData || { tiers: [] }), v.theirs)}</select></label></div>`;
+    const pick = (side, list, who) => {
+      const cur = v[side], open = v.open === side;
+      const label = !cur.length ? 'Toutes les sessions' : cur.length === 1 ? ((list.find(x => x.id === cur[0]) || {}).label || cur[0]) : cur.length + ' sessions';
+      const rows = list.map(x => `<label class="duo-sess-row"><input type="checkbox" ${cur.includes(x.id) ? 'checked' : ''} onchange="setDuoStatsSession('${side}', '${esc(x.id).replace(/'/g, '&#39;')}', this.checked)"><span>${esc(x.label)}</span><em>${x.count}</em></label>`).join('');
+      return `<div class="duo-sess-pick-one"><button class="duo-sess-btn ${cur.length ? 'on' : ''}" onclick="toggleDuoSessPick('${side}')"><span>${who}</span><b>${esc(label)}</b><i>${open ? '▴' : '▾'}</i></button>${open ? `<div class="duo-sess-list">${rows || '<div class="duo-empty-note">Aucune session</div>'}${cur.length ? `<button class="duo-sess-clear" onclick="clearDuoStatsSessions('${side}')">Tout décocher (toutes les sessions)</button>` : ''}</div>` : ''}</div>`;
+    };
+    h += `<div class="duo-sess-pick">${pick('mine', sessionSeries(data), 'Ta tier list')}${pick('theirs', sessionSeries(duoRemoteData || { tiers: [] }), esc(duoPartnerName || 'Ton ami'))}</div>`;
   }
   return h;
 }
@@ -3958,7 +4026,7 @@ function renderDuoStats() {
   const ctl = duoStatsControlsHTML();
   const extra = duoEvolutionHTML() + duoArtistsHTML(duoSessionFilter(data, f.mine), duoSessionFilter(duoRemoteData, f.theirs));
   if (s.commonCount === 0) {
-    el.innerHTML = ctl + `<div class="duo-empty-note">Pas encore de chansons en commun ${f.mine || f.theirs ? 'entre ces sessions' : 'entre vos deux tier lists'}.</div>` + extra;
+    el.innerHTML = ctl + `<div class="duo-empty-note">Pas encore de chansons en commun ${(f.mine && f.mine.length) || (f.theirs && f.theirs.length) ? 'entre ces sessions' : 'entre vos deux tier lists'}.</div>` + extra;
     return;
   }
   const diff = s.myAvg - s.theirAvg;
@@ -4310,10 +4378,10 @@ function togglePolls() {
   const statusSpan = document.getElementById("pollStatus");
   if(pollsEnabled) { 
     btn.classList.add('active-state'); 
-    if(statusSpan) { statusSpan.textContent = 'ON'; statusSpan.style.background = 'rgba(236,72,153,0.3)'; statusSpan.style.color = 'var(--accent-secondary)'; }
+    if(statusSpan) statusSpan.textContent = 'ON';
   } else { 
     btn.classList.remove('active-state'); 
-    if(statusSpan) { statusSpan.textContent = 'OFF'; statusSpan.style.background = 'rgba(128,128,128,0.2)'; statusSpan.style.color = ''; }
+    if(statusSpan) statusSpan.textContent = 'OFF';
   }
 }
 
@@ -4333,8 +4401,7 @@ function updateRequestsBadge() {
   const b = document.getElementById('reqBadge');
   if (b) {
     b.textContent = requestsEnabled ? String(songRequests.length) : 'OFF';
-    b.style.background = requestsEnabled ? 'rgba(236,72,153,0.3)' : 'rgba(128,128,128,0.2)';
-    b.style.color = requestsEnabled ? 'var(--accent-secondary)' : '';
+    const rb = document.getElementById('btn-requests'); if (rb) rb.classList.toggle('active-state', !!requestsEnabled);
   }
 }
 
@@ -4639,6 +4706,8 @@ function toggleTwitch() {
   if(twitchVisible) chat.classList.remove("hidden");
   else chat.classList.add("hidden");
   document.body.classList.toggle('twitch-visible', twitchVisible);
+  syncToggleButtons();
+  if (twitchVisible && window.innerWidth <= 1750 && !streamChatBusy) showToast('Écran trop étroit pour afficher le tchat à côté de la tier list (il faut plus de 1750 px de large).', 'ℹ️');
   if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
 }
 
@@ -4657,14 +4726,15 @@ function changeTwitchChannel() {
 // --- Mode streameur : réserve la colonne de gauche aux caméras (OBS) ---
 let streamMode = localStorage.getItem('ktier_stream_mode') || 'off';
 let streamFrames = localStorage.getItem('ktier_stream_frames') !== 'off';
+function setPill(id, on, txt) { const e = document.getElementById(id); if (e) e.textContent = txt || (on ? 'ON' : 'OFF'); }
 function applyStreamMode() {
   const b = document.body;
   b.classList.toggle('stream-mode', streamMode !== 'off');
   b.classList.toggle('stream-solo', streamMode === 'solo');
   b.classList.toggle('stream-duo', streamMode === 'duo');
   b.classList.toggle('stream-frames-off', !streamFrames);
-  ['solo', 'duo'].forEach(m => { const el = document.getElementById('btn-stream-' + m); if (el) el.classList.toggle('active-state', streamMode === m); });
-  const fr = document.getElementById('btn-stream-frames'); if (fr) fr.classList.toggle('active-state', streamFrames);
+  ['solo', 'duo'].forEach(m => { const el = document.getElementById('btn-stream-' + m); if (el) el.classList.toggle('active-state', streamMode === m); setPill(m === 'solo' ? 'streamSoloStatus' : 'streamDuoStatus', streamMode === m); });
+  const fr = document.getElementById('btn-stream-frames'); if (fr) fr.classList.toggle('active-state', streamFrames); setPill('streamFramesStatus', streamFrames);
   if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
 }
 // Le tchat n'est affiché automatiquement que s'il était masqué ; on ne le retire que si c'est le mode streameur qui l'a affiché.
@@ -4697,7 +4767,7 @@ let sommaireOn = localStorage.getItem('ktier_sommaire') !== 'off';
 function applySommaire() {
   document.body.classList.toggle('sommaire-off', !sommaireOn);
   if (typeof relLayout === 'function') { try { relLayout(); } catch (e) {} }
-  const st = document.getElementById('sommaireStatus'); if (st) st.textContent = sommaireOn ? 'ON' : 'OFF';
+  const st = document.getElementById('sommaireStatus'); if (st) st.textContent = sommaireOn ? 'ON' : 'OFF'; syncToggleButtons();
   const bt = document.getElementById('btn-sommaire'); if (bt) bt.classList.toggle('active-state', sommaireOn);
 }
 
@@ -4972,7 +5042,10 @@ function relTogglePanel(force) {
 // Tout est décidé ici (même logique en mode normal, multi, stream solo/duo) : on teste toutes les répartitions gauche / droite / masqué
 // qui tiennent dans les marges, on garde celle qui montre le plus de fenêtres par ordre de priorité, puis on centre les fenêtres
 // dans leur marge (même espace côté tier list que côté bord de page).
-const DOCK_W = { rel: { ideal: 310, min: 250, max: 400 }, som: { ideal: 250, min: 230, max: 300 }, chat: { ideal: 320, min: 240, max: 420 } };
+// Les trois fenêtres ont exactement la même largeur (même gabarit), partout.
+const DOCK_SPEC = { ideal: 300, min: 245, max: 340 };
+const DOCK_W = { rel: DOCK_SPEC, som: DOCK_SPEC, chat: DOCK_SPEC };
+const DOCK_BOTTOM = 40;   // espace laissé sous les fenêtres
 const DOCK_MID = 24, DOCK_MIN_MARGIN = 14;
 const DOCK_WEIGHT = { rel: 1000, som: 100, chat: 10 };
 let dockState = { placed: { rel: false, som: false, chat: false }, plan: null };
@@ -5005,14 +5078,18 @@ function dockGeom() {
   const leftTop = solo ? dockProbe('dockProbeCam', 'calc(var(--cam1-top) + var(--cam-h-est) + 2vh)') : top0;
   // stream duo : les deux caméras occupent la marge de gauche ; il n'y reste de place que si elles sont réduites
   const camRight = duoS ? dockProbe('dockProbeCamR', '0', 'calc(var(--cam-gap, 16px) + var(--cam-w, calc(var(--som-right, 600px) - var(--cam-gap, 16px))))') : 0;
-  return { E, contentL, contentR, rightStart, leftW: duoS ? Math.max(0, contentL - camRight) : contentL, rightW: E - rightStart, stream, duoS, solo, top0, leftTop, sidePanel };
+  let camL = 0, camR = 0;
+  if (solo) {                    // les fenêtres sous la caméra reprennent exactement la largeur du cadre : même bord gauche, même bord droit
+    camL = dockProbe('dockProbeCamL', '0', 'var(--cam-gap, 16px)');
+    camR = dockProbe('dockProbeCamR2', '0', 'calc(var(--cam-gap, 16px) + var(--cam-w, calc(var(--som-right, 600px) - var(--cam-gap, 16px))))');
+  }
+  return { E, contentL, contentR, rightStart, leftW: duoS ? Math.max(0, contentL - camRight) : contentL, rightW: E - rightStart, stream, duoS, solo, top0, leftTop, sidePanel, camL, camR, mainRight: mr.right };
 }
 // largeurs d'une rangée de colonnes dans une marge de largeur "zone" ; null si ça ne tient pas
 function dockWidths(cols, zone) {
   const names = cols.map(c => c[0]), both = names.includes('chat') && names.includes('rel');
   const spec = col => {
     const sp = col.map(k => Object.assign({}, DOCK_W[k]));
-    if (both && col.includes('chat')) sp.forEach(x => { x.ideal = 260; });      // tchat un peu plus étroit quand il est à côté des Sorties
     return { ideal: Math.max(...sp.map(x => x.ideal)), min: Math.max(...sp.map(x => x.min)), max: Math.max(...sp.map(x => x.max)) };
   };
   const sp = cols.map(spec), k = sp.length, avail = zone - 2 * DOCK_MIN_MARGIN - (k - 1) * DOCK_MID;
@@ -5032,9 +5109,14 @@ function dockEval(a, stack, en, g) {
   if (L.length && g.leftW <= 0) return null;
   const colsL = stack ? [['som', 'rel']].concat(L.filter(k => k !== 'rel' && k !== 'som').map(k => [k])) : L.map(k => [k]);
   const colsR = R.map(k => [k]);
-  const wl = colsL.length ? dockWidths(colsL, g.leftW) : [], wr = colsR.length ? dockWidths(colsR, g.rightW) : [];
+  let wl;
+  if (g.solo && colsL.length) {
+    const k = colsL.length, w = Math.floor((g.camR - g.camL - (k - 1) * DOCK_MID) / k);
+    wl = w >= DOCK_SPEC.min ? colsL.map(() => w) : null;
+  } else wl = colsL.length ? dockWidths(colsL, g.leftW) : [];
+  const wr = colsR.length ? dockWidths(colsR, g.rightW) : [];
   if (!wl || !wr) return null;
-  const availL = window.innerHeight - g.leftTop - (g.solo ? 20 : 90);
+  const availL = window.innerHeight - g.leftTop - (g.solo ? DOCK_BOTTOM : 90);
   if (L.length && availL < 150) return null;
   if (stack) { if (availL < DOCK_SOM_MIN_H + 18 + (g.solo ? 360 : 300)) return null; }   // le sommaire peut se réduire : il suffit qu'il reste une petite liste + des Sorties lisibles   // sous la caméra : on n'empile que si les Sorties gardent une vraie hauteur
   let score = 0;
@@ -5043,7 +5125,7 @@ function dockEval(a, stack, en, g) {
     score += (g.stream ? { rel: 1000, chat: 100, som: 10 } : DOCK_WEIGHT)[k];   // en stream, le tchat passe avant le sommaire
     const side = a[k];
     if (k === 'chat') score += side === 'R' ? 3 : 0;
-    else if (k === 'rel') score += !g.stream ? (side === 'L' ? 1 : 0) : (en.chat ? (side === 'L' ? 1 : 0) : (side === 'R' ? 3 : 0));
+    else if (k === 'rel') score += !g.stream ? (side === 'R' ? 2 : 0) : (en.chat ? (side === 'L' ? 1 : 0) : (side === 'R' ? 3 : 0));
     else score += !g.stream ? (side === 'L' ? 2 : 0) : ((!en.chat && !en.rel) ? (side === 'R' ? 3 : 0) : (side === 'L' ? 2 : 0));
   });
   if (stack) score -= 0.5;
@@ -5078,31 +5160,51 @@ function dockApply(plan, g, en) {
     e.setAttribute('data-dock', 'show'); P[k] = true;
   };
   const fabRoom = (left, right) => !g.stream && (left < 150 || right > g.E - 110);   // bouton Édition en bas à gauche, bouton « haut de page » en bas à droite
-  const hMax = room => room ? 'calc(100vh - 285px)' : 'calc(100vh - 215px)';
+  // hauteur maximale : on s'arrête avant le bas de l'écran (marge DOCK_BOTTOM) ; un peu plus haut si un bouton flottant occupe le coin
+  const hMax = room => Math.max(150, window.innerHeight - g.top0 - DOCK_BOTTOM - (room ? 70 : 0)) + 'px';
+  // même largeur pour toutes les fenêtres (sauf sous la caméra, où elles prennent celle du cadre)
+  const sideW = [].concat(g.solo ? [] : plan.wl, plan.wr), W = sideW.length ? Math.min.apply(null, sideW) : DOCK_SPEC.ideal;
+  const wl = g.solo ? plan.wl : plan.wl.map(() => W), wr = plan.wr.map(() => W);
   if (plan.colsL.length) {                                      // gauche : de la colonne la plus proche de la tier list à la plus lointaine
-    const tot = plan.wl.reduce((t, x) => t + x, 0) + (plan.colsL.length - 1) * DOCK_MID, m = (g.leftW - tot) / 2;
-    let x = g.contentL - m;
+    const k = plan.colsL.length;
     plan.colsL.forEach((col, i) => {
-      const left = x - plan.wl[i]; x = left - DOCK_MID;
+      let left;
+      if (g.solo) left = g.camR - (i + 1) * wl[i] - i * DOCK_MID;            // alignée sur le cadre de la caméra
+      else if (k === 1) left = g.contentL - DOCK_MID - wl[0];               // une seule fenêtre : à sa place habituelle, contre la tier list
+      else {                                                                // plusieurs : le groupe est centré dans la marge
+        const tot = wl.reduce((t, x) => t + x, 0) + (k - 1) * DOCK_MID, m = (g.leftW - tot) / 2;
+        let x = g.contentL - m; for (let n = 0; n <= i; n++) { left = x - wl[n]; x = left - DOCK_MID; }
+      }
       const top = g.solo ? g.leftTop : null;
-      const mh = g.solo ? Math.max(120, window.innerHeight - g.leftTop - 20) + 'px' : hMax(fabRoom(left, left + plan.wl[i]));
-      if (col.length === 1) put(col[0], left, plan.wl[i], top, mh);
+      const mh = g.solo ? Math.max(120, window.innerHeight - g.leftTop - DOCK_BOTTOM) + 'px' : hMax(fabRoom(left, left + wl[i]));
+      if (col.length === 1) put(col[0], left, wl[i], top, mh);
       else {                                                    // sommaire au-dessus, sorties dessous
-        put('som', left, plan.wl[i], top, mh);
+        put('som', left, wl[i], top, mh);
         // Les Sorties passent avant le sommaire : on plafonne celui-ci (il défile alors en interne) pour garder aux Sorties une hauteur lisible
-        const sEl = dockEl('som'), sTop = sEl.getBoundingClientRect().top, colH = window.innerHeight - sTop - (g.solo ? 20 : 90);
+        const sEl = dockEl('som'), sTop = sEl.getBoundingClientRect().top, colH = window.innerHeight - sTop - (g.solo ? DOCK_BOTTOM : 90);
         const relMin = g.solo ? 420 : 340;
         const somH = Math.max(DOCK_SOM_MIN_H, Math.min(sEl.getBoundingClientRect().height, colH - 18 - relMin));
         sEl.style.maxHeight = Math.round(somH) + 'px';
         const t2 = Math.round(sTop + sEl.getBoundingClientRect().height + 18);
-        put('rel', left, plan.wl[i], t2, Math.max(150, window.innerHeight - t2 - (g.solo ? 20 : 90)) + 'px');
+        put('rel', left, wl[i], t2, Math.max(150, window.innerHeight - t2 - (g.solo ? DOCK_BOTTOM : 90)) + 'px');
       }
     });
   }
-  if (plan.colsR.length) {                                      // droite : de la colonne la plus proche de la tier list (ou du panneau multi) à la plus lointaine
-    const tot = plan.wr.reduce((t, x) => t + x, 0) + (plan.colsR.length - 1) * DOCK_MID, m = (g.rightW - tot) / 2;
-    let x = g.rightStart + m;
-    plan.colsR.forEach((col, i) => { put(col[0], x, plan.wr[i], null, hMax(fabRoom(x, x + plan.wr[i]))); x += plan.wr[i] + DOCK_MID; });
+  if (plan.colsR.length || g.sidePanel) {                       // droite : fenêtre multi (si elle est sur le côté) puis colonnes, de la plus proche de la tier list à la plus lointaine
+    const k = plan.colsR.length, pnl = g.sidePanel ? document.getElementById('duoRemotePanel') : null;
+    const panelW = pnl ? pnl.getBoundingClientRect().width : 0;
+    const colsW = k ? wr.reduce((t, x) => t + x, 0) + (k - 1) * DOCK_MID : 0;
+    let x;
+    if (pnl) {
+      // fenêtre multi (très large) : elle est centrée dans la marge de droite, avec les éventuelles autres fenêtres collées à sa droite
+      const zoneL = g.mainRight, groupW = panelW + (k ? DOCK_MID + colsW : 0), free = g.E - zoneL - groupW;
+      const left0 = parseFloat(pnl.style.left) || pnl.getBoundingClientRect().left;
+      const left = Math.max(left0, zoneL + Math.max(DOCK_MIN_MARGIN, free / 2));
+      if (left + groupW <= g.E - DOCK_MIN_MARGIN + 0.5) pnl.style.left = Math.round(left) + 'px';
+      x = pnl.getBoundingClientRect().left + panelW + DOCK_MID;
+    } else if (k === 1) x = g.rightStart + DOCK_MID;                // une seule fenêtre : à sa place habituelle, contre la tier list
+    else x = g.rightStart + (g.rightW - (colsW)) / 2;               // plusieurs : groupe centré dans la marge
+    plan.colsR.forEach((col, i) => { put(col[0], x, wr[i], null, hMax(fabRoom(x, x + wr[i]))); x += wr[i] + DOCK_MID; });
   }
   ['rel', 'som', 'chat'].forEach(k => { if (en[k] && !P[k]) { const e = dockEl(k); if (e) e.setAttribute('data-dock', 'hide'); } });
   dockState.placed = P; dockState.plan = plan;
@@ -5231,7 +5333,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMegaMenu(); });
 window.addEventListener('resize', () => { if (window.innerWidth > 820) closeMegaMenu(); });
-window.addEventListener('load', () => setTimeout(() => { applyStreamMode(); applySommaire(); updateRequestsBadge(); if (streamMode !== 'off') enterStreamChat(); }, 0));
+window.addEventListener('load', () => setTimeout(() => { applyStreamMode(); applySommaire(); updateRequestsBadge(); syncToggleButtons(); if (streamMode !== 'off') enterStreamChat(); }, 0));
 
 let isSyncing = false;
 
@@ -6460,8 +6562,9 @@ function perfRefresh() {
   const root = document.documentElement, lite = perfLiteActive(), blur = poolBlurIsOn();
   if (root.classList.contains('perf-lite') !== lite) root.classList.toggle('perf-lite', lite);
   if (root.classList.contains('pool-blur') !== blur) root.classList.toggle('pool-blur', blur);
-  const st = document.getElementById('perfStatus'); if (st) st.textContent = lite ? (perfPref() ? 'ON' : 'AUTO') : (perfPref() === 'on' ? 'ON' : perfPref() ? 'OFF' : 'AUTO');
-  const sb = document.getElementById('poolBlurStatus'); if (sb) sb.textContent = blur ? (poolBlurPref() ? 'ON' : 'AUTO') : (poolBlurPref() ? 'OFF' : 'AUTO');
+  setPill('perfStatus', lite); setPill('poolBlurStatus', blur);        // l'état réel, toujours ON ou OFF
+  const bp = document.getElementById('btn-perf'); if (bp) bp.classList.toggle('active-state', lite);
+  const bb = document.getElementById('btn-poolblur'); if (bb) bb.classList.toggle('active-state', blur);
   if (document.body.classList.contains('duo-active')) { try { cvEstimate(); } catch (e) {} }
 }
 function togglePerf() { try { localStorage.setItem('ktier_perf', perfLiteActive() ? 'off' : 'on'); } catch (e) {} perfRefresh(); }
@@ -7183,6 +7286,7 @@ function toggleEdit(){
   if (!editMode) { selectedIds.forEach(id => { const c = document.getElementById(`card-${id}`); if(c) c.classList.remove('selected'); }); selectedIds.clear(); }
   if(editMode) { btn.classList.add('active-state'); if (fab) fab.classList.add('active-state'); }
   else { btn.classList.remove('active-state'); if (fab) fab.classList.remove('active-state'); }
+  syncToggleButtons();
   render();
 }
 
@@ -7191,10 +7295,19 @@ function toggleCompact(){
   const btn = document.getElementById("compactBtn");
   if (compactMode) { btn.classList.add('active-state'); }
   else { btn.classList.remove('active-state'); }
+  syncToggleButtons();
   render();
 }
 
-function toggleDark(){ document.body.classList.toggle("dark"); }
+function syncToggleButtons() {
+  const dark = document.body.classList.contains('dark');
+  const d = document.getElementById('darkBtn'); if (d) d.classList.toggle('active-state', dark); setPill('darkStatus', dark);
+  const c = document.getElementById('compactBtn'); if (c) c.classList.toggle('active-state', !!compactMode); setPill('compactStatus', !!compactMode);
+  const e = document.getElementById('editBtn'); if (e) e.classList.toggle('active-state', !!editMode); setPill('editStatus', !!editMode);
+  const t = document.getElementById('btn-chat'); if (t) t.classList.toggle('active-state', !!twitchVisible); setPill('chatStatus', !!twitchVisible);
+  const f = document.getElementById('pollToggleBtn'); if (f) f.classList.toggle('active-state', !!pollsEnabled);
+}
+function toggleDark(){ document.body.classList.toggle("dark"); syncToggleButtons(); }
 
 function handleEnter(e) { if(e.key === "Enter") addSong(); }
 document.getElementById("artistInput").addEventListener("keypress", handleEnter);
