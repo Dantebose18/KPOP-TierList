@@ -1462,7 +1462,8 @@ html:has(body.mega-open) { overflow:hidden; }
 .req-btn:disabled { opacity:0.35; pointer-events:none; }
 /* ==== iPhone : pas de menu « copier » en appuyant sur une carte ; carte fantôme du glisser tactile ==== */
 .card, .card * { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; }
-body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-behavior:none; }
+body.touch-dragging { -webkit-user-select:none; user-select:none; overscroll-behavior:none; cursor:grabbing; }
+body.touch-dragging .card:not(.td-ghost), body.touch-dragging .card:not(.td-ghost) * { pointer-events:none !important; }
 .td-ghost { position:fixed !important; left:0; top:0; z-index:5000; pointer-events:none; margin:0 !important; opacity:0.93; box-shadow:0 18px 40px rgba(0,0,0,0.55), 0 0 0 2px rgba(129,140,248,0.9) !important; transition:none !important; will-change:transform; }
 .td-ghost[data-count]::after { content:attr(data-count); position:absolute; right:-6px; top:-6px; min-width:24px; height:24px; padding:0 6px; display:flex; align-items:center; justify-content:center; border-radius:999px; background:var(--accent-gradient); color:#fff; font-size:12px; font-weight:700; z-index:40; }
 
@@ -2139,6 +2140,9 @@ function sanitizeIncomingSong(song) {
 }
 
 const IS_COARSE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+// Souris : glisser-déposer « à pointeur » (la carte est un élément de la page qui suit le curseur, aucun test de survol ni remise en page pendant le déplacement).
+// Interrupteur de secours : localStorage.ktier_dnd='native' puis F5 pour revenir au glisser-déposer du navigateur.
+let DND_POINTER = !IS_COARSE; try { if (localStorage.getItem('ktier_dnd') === 'native') DND_POINTER = false; } catch (e) {}
 
 // --- ICÔNES (SVG : centrées et de la couleur du texte) ---
 const _svg = (inner, fill) => `<svg class="ico" viewBox="0 0 24 24" fill="${fill ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -6581,7 +6585,7 @@ function createCard(song){
   if(song.favorite) card.classList.add("is-favorite");
   if(song.uncertain) card.classList.add("is-uncertain");
   if(selectedIds.has(song.id)) card.classList.add("selected");
-  card.draggable = !IS_COARSE;   // sur écran tactile : glisser-déposer géré par le moteur tactile
+  card.draggable = !IS_COARSE && !DND_POINTER;   // sur écran tactile : glisser-déposer géré par le moteur tactile
   card.style.backgroundImage = `url(${safeUrl(song.cover)})`;
 
   card.onclick = (e) => {
@@ -7265,11 +7269,13 @@ function tdBegin() {
     selectedIds.add(id); card.classList.add('selected');
   }
   draggedId = id; tdActive = true;
-  document.body.classList.add('touch-dragging');
+  document.body.classList.add('touch-dragging', 'is-dragging');
+  try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch (e) {}
   const rect = card.getBoundingClientRect();
   tdMarker = document.createElement('div');
   tdMarker.className = 'td-marker'; tdMarker.style.display = 'none';
   document.body.appendChild(tdMarker);
+  try { ensureFull(card); } catch (e) {}
   tdGhost = card.cloneNode(true);
   tdGhost.removeAttribute('id'); tdGhost.classList.remove('dragging', 'selected'); tdGhost.classList.add('td-ghost');
   tdGhost.style.width = rect.width + 'px'; tdGhost.style.height = rect.height + 'px';
@@ -7344,7 +7350,7 @@ function tdCleanup() {
   if (tdRAF) { cancelAnimationFrame(tdRAF); tdRAF = null; }
   if (tdMoveRAF) { cancelAnimationFrame(tdMoveRAF); tdMoveRAF = null; }
   if (tdGhost) { tdGhost.remove(); tdGhost = null; }
-  document.body.classList.remove('touch-dragging');
+  document.body.classList.remove('touch-dragging', 'is-dragging');
   window.removeEventListener('scroll', tdOnScroll);
   if (tdMarker) { tdMarker.remove(); tdMarker = null; }
   tdTarget = null; tdBefore = null; tdMarkKey = null;
@@ -7392,6 +7398,40 @@ if (IS_COARSE) {
   document.addEventListener('touchend', tdEnd, { passive: false });
   document.addEventListener('touchcancel', () => { clearTimeout(tdTimer); tdTimer = null; if (tdActive) tdCleanup(); else tdCard = null; });
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.card')) e.preventDefault(); });
+}
+
+
+// ---- Souris : mêmes fonctions de glisser que sur téléphone (tdBegin / tdMove / tdDrop), déclenchées par le pointeur après 6 px de mouvement
+if (DND_POINTER) {
+  let pdDown = false, pdUpAt = 0;
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button !== 0 || tdActive) return;
+    const t = e.target, card = t && t.closest ? t.closest('.card') : null;
+    if (!card || t.closest('.card-play-btn') || t.closest('.card-tools') || card.classList.contains('td-ghost')) return;
+    if (!card.closest('#tiers .cards, .pool')) return;
+    tdCard = card; tdStart = { x: e.clientX, y: e.clientY }; pdDown = true;
+  }, true);
+  document.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    if (tdActive) { tdMove(e); return; }
+    if (pdDown && tdCard) {
+      if (!(e.buttons & 1)) { pdDown = false; tdCard = null; return; }
+      if (Math.hypot(e.clientX - tdStart.x, e.clientY - tdStart.y) > 6) { tdBegin(); tdMove(e); }
+    }
+  }, true);
+  const pdEnd = e => {
+    if (e && e.pointerType === 'touch') return;
+    const was = tdActive; pdDown = false;
+    if (tdActive) tdDrop(); else tdCard = null;
+    if (was) pdUpAt = performance.now();
+  };
+  document.addEventListener('pointerup', pdEnd, true);
+  document.addEventListener('pointercancel', () => { pdDown = false; if (tdActive) tdCleanup(); else tdCard = null; }, true);
+  window.addEventListener('blur', () => { pdDown = false; if (tdActive) tdCleanup(); else tdCard = null; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && tdActive) { pdDown = false; tdCleanup(); } });
+  // le « clic » qui suit un glisser ne doit ni ouvrir la vidéo ni (re)sélectionner la carte
+  document.addEventListener('click', e => { if (performance.now() - pdUpAt < 350) { e.stopPropagation(); e.preventDefault(); pdUpAt = 0; } }, true);
+  document.addEventListener('dragstart', e => { if (e.target && e.target.closest && e.target.closest('.card')) e.preventDefault(); }, true);
 }
 
 // ==========================================
