@@ -7240,7 +7240,9 @@ let tdMarker = null, tdTarget = null, tdBefore = null, tdMarkKey = null, tdSnapY
 function tdCapture(container) { captureSnapshot(container); tdOnScroll(); tdSnapY = tdSY; }
 // Pendant le glisser, un trait lumineux montre où la carte sera posée : la page n'est pas remise en page à chaque mouvement.
 function tdMarkerPlace(container) {
-  const before = getInsertionPoint(tdLast.x, tdLast.y);
+  // les positions mesurées datent de la capture : si la page a défilé depuis, on décale la position de la souris d'autant (sauf la réserve, fixe)
+  const fixedBox = !!(container.closest && container.closest('.pool-container'));
+  const before = getInsertionPoint(tdLast.x, tdLast.y + (fixedBox ? 0 : tdSY - tdSnapY));
   tdTarget = container; tdBefore = before;
   // L'emplacement en pointillés est inséré dans la liste (les cartes se décalent pour lui faire de la place), comme avant :
   // seulement quand le point d'insertion change, jamais à chaque mouvement.
@@ -7282,6 +7284,7 @@ function tdBegin() {
   tdHeaderH = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 70) + 50;
   tdCacheContainers();
   window.addEventListener('scroll', tdOnScroll, { passive: true });
+  window.addEventListener('scroll', tdScrollEv, { passive: true });
   tdOff = { x: tdStart.x - rect.left, y: tdStart.y - rect.top };
   tdLast = { x: tdStart.x, y: tdStart.y };
   tdGhostMove();
@@ -7305,6 +7308,16 @@ function tdContainerAt(x, y) {
     if (X >= c.l && X <= c.r && Y >= c.t - 16 && Y <= c.b + 16) return c.el;
   }
   return null;
+}
+let tdScrollRAF = null;
+function tdScrollEv() {
+  tdOnScroll();
+  if (!tdActive || tdScrollRAF) return;
+  tdScrollRAF = requestAnimationFrame(() => {
+    tdScrollRAF = null; if (!tdActive) return;
+    const c = tdContainerAt(tdLast.x, tdLast.y);
+    if (c) { if (snapshotContainer !== c) tdCapture(c); tdMarkerPlace(c); }
+  });
 }
 function tdMove(t) {
   tdLast = { x: t.clientX, y: t.clientY };
@@ -7346,6 +7359,8 @@ function tdCleanup() {
   if (tdGhost) { tdGhost.remove(); tdGhost = null; }
   document.body.classList.remove('touch-dragging', 'is-dragging');
   window.removeEventListener('scroll', tdOnScroll);
+  window.removeEventListener('scroll', tdScrollEv);
+  if (tdScrollRAF) { cancelAnimationFrame(tdScrollRAF); tdScrollRAF = null; }
   if (tdMarker) { tdMarker.remove(); tdMarker = null; }
   tdTarget = null; tdBefore = null; tdMarkKey = null;
   selectedIds.forEach(sid => { const c = document.getElementById(`card-${sid}`); if (c) c.classList.remove('dragging', 'selected'); });
