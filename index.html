@@ -601,6 +601,7 @@ body.edit-active .uncertain-badge { display: none !important; }
 
 body.is-dragging .cards { transition: none !important; }
 
+.dd-ghost { position:fixed !important; left:0; top:0; z-index:5000; margin:0 !important; pointer-events:none !important; opacity:0.95 !important; box-shadow:0 18px 40px rgba(0,0,0,0.5) !important; will-change:transform; transition:none !important; content-visibility:visible !important; }
 .card.dragging {
   opacity: 0 !important;
   position: absolute !important;
@@ -6573,6 +6574,32 @@ function adjustColor(color, amount) {
   return '#' + color.replace(/^#/, '').replace(/../g, c => ('0'+Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)).substr(-2));
 }
 
+
+// ---- Carte qu'on déplace : la copie qui suit la souris est un élément de la page (comme sur téléphone), pas l'image fabriquée par le
+// navigateur, qui restait transparente sur certains Chrome. L'image native est remplacée par un pixel transparent.
+const DD_BLANK = (() => { const i = new Image(); i.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return i; })();
+let ddGhost = null, ddOffX = 0, ddOffY = 0;
+function dragGhostStart(card, e) {
+  dragGhostEnd();
+  const r = card.getBoundingClientRect(), g = card.cloneNode(true);
+  g.removeAttribute('id'); g.removeAttribute('draggable'); g.classList.remove('selected', 'dragging', 'lite');
+  g.querySelectorAll('.card-tools, .card-play-btn').forEach(n => n.remove());
+  g.className += ' dd-ghost';
+  g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+  ddOffX = Math.max(0, Math.min(r.width, e.clientX - r.left)); ddOffY = Math.max(0, Math.min(r.height, e.clientY - r.top));
+  g.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px) scale(1.04)`;
+  document.body.appendChild(g); ddGhost = g;
+  if (e.dataTransfer) { try { e.dataTransfer.setDragImage(DD_BLANK, 0, 0); e.dataTransfer.effectAllowed = 'move'; } catch (err) {} }
+}
+function dragGhostMove(e) {
+  if (!ddGhost || (!e.clientX && !e.clientY)) return;
+  ddGhost.style.transform = `translate(${Math.round(e.clientX - ddOffX)}px, ${Math.round(e.clientY - ddOffY)}px) scale(1.04)`;
+}
+function dragGhostEnd() { if (ddGhost) { ddGhost.remove(); ddGhost = null; } }
+document.addEventListener('dragover', dragGhostMove, true);
+document.addEventListener('dragend', dragGhostEnd, true);
+document.addEventListener('drop', dragGhostEnd, true);
+
 function createCard(song){
   const card = document.createElement("div");
   card.className = "card";
@@ -6594,19 +6621,7 @@ function createCard(song){
   };
 
   card.addEventListener("dragstart", (e) => {
-    // Image de la carte qu'on déplace : copie propre posée hors écran. Chrome la rend parfois transparente quand la carte
-    // se trouve dans une zone à effets (flou de réserve, masques, conteneurs à rendu différé) ; une copie isolée est toujours visible.
-    try {
-      if (e.dataTransfer && e.dataTransfer.setDragImage) {
-        ensureFull(card); const r = card.getBoundingClientRect(), g = card.cloneNode(true);
-        g.removeAttribute('id'); g.removeAttribute('draggable'); g.classList.remove('selected', 'dragging', 'lite');
-        g.querySelectorAll('.card-tools, .card-play-btn').forEach(n => n.remove());
-        g.style.cssText += ';position:fixed;left:-3000px;top:0;margin:0;transform:none;opacity:1;pointer-events:none;width:' + r.width + 'px;height:' + r.height + 'px;';
-        document.body.appendChild(g);
-        e.dataTransfer.setDragImage(g, Math.max(0, Math.min(r.width, e.clientX - r.left)), Math.max(0, Math.min(r.height, e.clientY - r.top)));
-        setTimeout(() => g.remove(), 0);
-      }
-    } catch (err) {}
+    try { ensureFull(card); dragGhostStart(card, e); } catch (err) {}
     if (!selectedIds.has(song.id)) {
       selectedIds.clear();
       document.querySelectorAll('.card.selected').forEach(c => c.classList.remove('selected'));
