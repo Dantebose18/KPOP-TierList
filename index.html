@@ -3495,6 +3495,7 @@ function applyIncomingDuoEdit(p) {
     if (nc) { s.cover = nc; if (card) card.style.backgroundImage = `url(${nc})`; }
     if (p.hasPreview === true) { s.previewUrl = safeUrl(p.previewUrl) || null; s.hasPreview = !!s.previewUrl; }
     if (card) {
+      ensureFull(card);
       const strong = card.querySelector('.card-overlay strong');
       const span = card.querySelector('.card-overlay span');
       if (strong) strong.textContent = na;
@@ -3827,6 +3828,7 @@ function renderRemoteBoard() {
     duoRemoteData.pool.forEach(s => poolCards.appendChild(createRemoteCard(s)));
     body.appendChild(poolCards);
   }
+  try { winRefresh(); } catch (e) {}
 }
 
 // ==========================================
@@ -4075,7 +4077,7 @@ function stopPreview(fromRemote) {
   audio.pause();
   audio.src = '';
   if (currentPlayingId) {
-    const btn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
+    const btn = ensureFull(document.getElementById(`card-${currentPlayingId}`)) && document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
     if (btn) { btn.innerHTML = ICON.play; btn.classList.remove('playing'); }
     currentPlayingId = null;
   }
@@ -4116,7 +4118,7 @@ async function togglePreview(songId, event) {
   }
   
   if (currentPlayingId) {
-    const prevBtn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
+    const prevBtn = ensureFull(document.getElementById(`card-${currentPlayingId}`)) && document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
     if (prevBtn) { prevBtn.innerHTML = ICON.play; prevBtn.classList.remove('playing'); }
   }
   audio.pause();
@@ -5288,6 +5290,7 @@ async function syncCovers() {
       const cardEl = document.getElementById(`card-${song.id}`);
       if(cardEl) {
         cardEl.style.backgroundImage = `url(${safeUrl(song.cover)})`;
+        ensureFull(cardEl);
         const playBtn = cardEl.querySelector('.card-play-btn');
         if(playBtn) {
           if (song.hasPreview === false && !playBtn.classList.contains('playing')) {
@@ -5324,7 +5327,7 @@ function filterCards() {
   if (!term && !filterWasActive) { const hid = document.querySelector('.card[style*="display: none"]'); if (!hid) return; }   // pas de recherche et rien de masqué : inutile de parcourir les ~1200 cartes
   filterWasActive = !!term;
   document.querySelectorAll(".card").forEach(card => {
-    const want = (!term || card.textContent.toLowerCase().includes(term)) ? "" : "none";
+    const want = (!term || cardText(card).includes(term)) ? "" : "none";
     if (card.style.display !== want) card.style.display = want;
   });
 }
@@ -5338,6 +5341,7 @@ function toggleFavorite(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-favorite", s.favorite);
+      ensureFull(card);
       const favBtn = card.querySelector('.btn-fav-pos');
       if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? ICON.heartFill : ICON.heart; }
     }
@@ -5351,6 +5355,7 @@ function toggleUncertain(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-uncertain", s.uncertain);
+      ensureFull(card);
       const btn = card.querySelector('.btn-uncertain-pos');
       if(btn) btn.classList.toggle("active-uncertain", s.uncertain);
     }
@@ -6334,6 +6339,7 @@ async function exportPng() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.body.classList.add('no-animations');
   document.documentElement.classList.add('cv-off');   // l'export doit voir toutes les cartes, même hors écran
+  winAll();                                            // et des cartes complètes
   await new Promise(r => setTimeout(r, 300));
 
   if (!window.html2canvas) {
@@ -6366,6 +6372,7 @@ async function exportPng() {
 
   document.body.classList.remove('no-animations');
   document.documentElement.classList.remove('cv-off');
+  try { winRefresh(); } catch (e) {}
 }
 
 function moveTierUp(id) {
@@ -6376,6 +6383,62 @@ function moveTierUp(id) {
 function moveTierDown(id) {
   const index = data.tiers.findIndex(t => t.id === id);
   if (index < data.tiers.length - 1) { [data.tiers[index+1], data.tiers[index]] = [data.tiers[index], data.tiers[index+1]]; save(); render(); }
+}
+
+
+// ---- Cartes allégées (grosses listes) : au-delà de ~300 chansons, une carte loin de l'écran garde son cadre, sa place et son image
+// mais range ses icônes/boutons dans un fragment hors page ; ils reviennent AVANT qu'elle n'entre à l'écran (marge de ~1400 px).
+// Le navigateur a ainsi ~30x moins d'éléments à tester au survol, à styler et à dessiner. Glisser-déposer, sélection et export ne changent pas.
+const LITE_MIN = 300;
+let winObs = [], winOn = false, winQueue = [], winBusy = false;
+function ensureFull(card) {
+  if (card && card._kids) { card.appendChild(card._kids); card._kids = null; card.classList.remove('lite'); }
+  return card;
+}
+function cardLite(card) {
+  if (!card || card._kids || !card.firstChild) return;
+  card._q = card.textContent.toLowerCase();             // la recherche continue de fonctionner sur les cartes allégées
+  const f = document.createDocumentFragment();
+  while (card.firstChild) f.appendChild(card.firstChild);
+  card._kids = f; card.classList.add('lite');
+}
+function cardText(card) { return card._kids ? card._q : card.textContent.toLowerCase(); }
+function winWorker() {
+  if (winBusy) return; winBusy = true;
+  const step = () => {
+    if (document.body.classList.contains('is-dragging') || document.body.classList.contains('touch-dragging')) { setTimeout(step, 300); return; }
+    let n = 0;
+    while (winQueue.length && n < 60) { const c = winQueue.pop(); if (c._far && c.isConnected) { cardLite(c); n++; } }
+    if (winQueue.length) requestAnimationFrame(step); else winBusy = false;
+  };
+  requestAnimationFrame(step);
+}
+function winCb(entries) {
+  let any = false;
+  for (const e of entries) {
+    const c = e.target;
+    if (e.isIntersecting) { c._far = false; ensureFull(c); }
+    else { c._far = true; winQueue.push(c); any = true; }
+  }
+  if (any) winWorker();
+}
+function winAll() {                                       // export PNG, etc. : tout redevient complet
+  winObs.forEach(o => o.disconnect()); winObs = []; winOn = false; winQueue = [];
+  document.querySelectorAll('.card').forEach(c => { c._far = false; ensureFull(c); });
+}
+function winRefresh() {
+  let off = false; try { off = localStorage.getItem('ktier_lite') === 'off'; } catch (e) {}   // interrupteur : localStorage.ktier_lite='off' puis F5
+  const on = !off && perfCount() >= LITE_MIN && 'IntersectionObserver' in window;
+  winObs.forEach(o => o.disconnect()); winObs = []; winQueue = [];
+  if (!on) { if (winOn) document.querySelectorAll('.card').forEach(c => { c._far = false; ensureFull(c); }); winOn = false; return; }
+  winOn = true;
+  const mk = (root, margin) => { const o = new IntersectionObserver(winCb, { root, rootMargin: margin }); winObs.push(o); return o; };
+  const oMain = mk(null, '1400px 0px 1400px 0px');
+  const poolEl = document.getElementById('pool'), oPool = poolEl ? mk(poolEl, '0px 1000px 0px 1000px') : oMain;
+  const remEl = document.getElementById('duoRemoteBody'), oRem = remEl ? mk(remEl, '800px 0px 800px 0px') : oMain;
+  document.querySelectorAll('.card').forEach(c => {
+    if (c.closest('#duoRemoteBody')) oRem.observe(c); else if (poolEl && poolEl.contains(c)) oPool.observe(c); else oMain.observe(c);
+  });
 }
 
 // ---- Mode fluide : cartes allégées (sans liseré en masque, lueurs ni ombres floues) pour les très grosses tier lists ----
@@ -6503,6 +6566,7 @@ function render(){
 
   if (typeof duoState !== 'undefined' && duoState === 'active') renderDuoStats();
   try { perfRefresh(); } catch (e) {}
+  try { winRefresh(); } catch (e) {}
 }
 
 function adjustColor(color, amount) {
@@ -6890,6 +6954,7 @@ async function editSong(id){
   if (card) {
     if (refreshed || !wasFound) card.replaceWith(createCard(s));
     else {
+      ensureFull(card);
       const strong = card.querySelector('.card-overlay strong');
       const span = card.querySelector('.card-overlay span');
       if (strong) strong.textContent = s.artist;
