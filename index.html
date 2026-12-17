@@ -562,8 +562,12 @@ body:not(.duo-active) .card-tools button { background:rgba(0,0,0,0.6); backdrop-
 body:not(.duo-active) .edit-fab { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
 body:not(.duo-active) #twitchVoteOverlay, body:not(.duo-active) #sessionFilterBanner, body:not(.duo-active) .toast-banner { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
+/* Pendant un déplacement de carte, aucun flou en direct (le fond reste quasi identique) : moins de recalculs à chaque image */
+body.is-dragging .card-tools button, body.is-dragging .edit-fab, body.is-dragging #miniPlayer { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 /* Réserve : version « verre flou » d'origine (bouton dédié dans Affichage) */
 html.pool-blur .pool-container { background:var(--card-bg) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+/* Pendant qu'on déplace une carte, le flou en direct de la réserve (grande zone fixe qui recalcule à chaque image) est coupé : le fond reste opaque, donc quasi identique */
+html.pool-blur body.is-dragging .pool-container { backdrop-filter:none; -webkit-backdrop-filter:none; }
 body:not(.duo-active) #btn-perf { display:none; }
 
 .card.selected {
@@ -1214,7 +1218,7 @@ html:has(.modal-overlay[style*="display: flex"]), html:has(.modal-overlay[style*
 .card { content-visibility:auto; contain-intrinsic-size:140px 140px; }
 /* Les paquets de cartes hors écran ne sont ni dessinés ni testés au survol : le « hit test » du navigateur (qui cherche l'élément sous la souris)
    parcourait les ~1200 cartes à chaque mouvement de souris, jusqu'à 80 % du temps. La hauteur estimée est affinée en JS (cvEstimate). */
-body.duo-active #tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
+#tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
 html.cv-off #tiers .cards, html.cv-off .duo-remote-body .cards, html.cv-off .card { content-visibility:visible !important; }
 body.compact-active .card { contain-intrinsic-size:140px 70px; }
 /* Écran ~24" : boutons du menu un peu plus compacts pour laisser la place à la recherche élargie */
