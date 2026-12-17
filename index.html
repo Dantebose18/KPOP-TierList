@@ -3344,10 +3344,18 @@ function layoutDuoPanelCore() {
   panel.style.width = width + 'px';
   panel.style.top = `calc(var(--header-height) + 126px + var(--banner-offset))`;
 
-  const maxH = `calc(100vh - 215px)`;
-  body.style.maxHeight = `calc(${maxH} - 60px)`;
+  // la fenêtre s'arrête avant le bas de l'écran (même marge que les autres fenêtres) ; 60 px = son en-tête
+  const pTop = panel.getBoundingClientRect().top;
+  const bodyMax = Math.max(160, window.innerHeight - pTop - 40 - 60) + 'px';
+  body.style.maxHeight = bodyMax;
   const statsBody = document.getElementById('duoStatsBody');
-  if (statsBody) statsBody.style.maxHeight = `calc(${maxH} - 60px)`;
+  if (statsBody) statsBody.style.maxHeight = bodyMax;
+  // l'en-tête et les marges internes varient : on mesure et on corrige pour que le bas tombe exactement à 40 px du bas de l'écran
+  const pBot = panel.getBoundingClientRect().bottom, over = pBot - (window.innerHeight - 40);
+  if (Math.abs(over) > 1 && body.getBoundingClientRect().height >= 160) {
+    const fix = Math.max(160, parseFloat(bodyMax) - over) + 'px';
+    body.style.maxHeight = fix; if (statsBody) statsBody.style.maxHeight = fix;
+  }
 }
 
 let duoLayoutResizeTimer = null;
@@ -5170,8 +5178,8 @@ function dockApply(plan, g, en) {
     plan.colsL.forEach((col, i) => {
       let left;
       if (g.solo) left = g.camR - (i + 1) * wl[i] - i * DOCK_MID;            // alignée sur le cadre de la caméra
-      else if (k === 1) left = g.contentL - DOCK_MID - wl[0];               // une seule fenêtre : à sa place habituelle, contre la tier list
-      else {                                                                // plusieurs : le groupe est centré dans la marge
+      else if (k === 1 && !g.duoS) left = g.contentL - DOCK_MID - wl[0];               // une seule fenêtre : à sa place habituelle, contre la tier list
+      else {                                                                // plusieurs (ou stream duo, entre les caméras et la tier list) : le groupe est centré dans l'espace libre
         const tot = wl.reduce((t, x) => t + x, 0) + (k - 1) * DOCK_MID, m = (g.leftW - tot) / 2;
         let x = g.contentL - m; for (let n = 0; n <= i; n++) { left = x - wl[n]; x = left - DOCK_MID; }
       }
