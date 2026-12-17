@@ -562,10 +562,6 @@ body:not(.duo-active) .card-tools button { background:rgba(0,0,0,0.6); backdrop-
 body:not(.duo-active) .edit-fab { backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
 body:not(.duo-active) #twitchVoteOverlay, body:not(.duo-active) #sessionFilterBanner, body:not(.duo-active) .toast-banner { backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
 body:not(.duo-active) #miniPlayer { backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); }
-/* Pendant un déplacement de carte, aucun flou en direct (le fond reste quasi identique) : moins de recalculs à chaque image */
-/* Indispensable : Chrome fabrique l'image de la carte qu'on déplace APRÈS ce bloc ; une carte posée dans une zone au flou « backdrop-filter » (réserve) y apparaît invisible. */
-html.pool-blur body.is-dragging .pool-container { backdrop-filter:none; -webkit-backdrop-filter:none; }
-body.is-dragging .card-tools button, body.is-dragging .edit-fab, body.is-dragging #miniPlayer { backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
 /* Réserve : version « verre flou » d'origine (bouton dédié dans Affichage) */
 html.pool-blur .pool-container { background:var(--card-bg) !important; backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
 body:not(.duo-active) #btn-perf { display:none; }
@@ -601,7 +597,6 @@ body.edit-active .uncertain-badge { display: none !important; }
 
 body.is-dragging .cards { transition: none !important; }
 
-.dd-ghost { position:fixed !important; left:0; top:0; z-index:5000; margin:0 !important; pointer-events:none !important; opacity:0.95 !important; box-shadow:0 18px 40px rgba(0,0,0,0.5) !important; will-change:transform; transition:none !important; content-visibility:visible !important; }
 .card.dragging {
   opacity: 0 !important;
   position: absolute !important;
@@ -1219,7 +1214,7 @@ html:has(.modal-overlay[style*="display: flex"]), html:has(.modal-overlay[style*
 .card { content-visibility:auto; contain-intrinsic-size:140px 140px; }
 /* Les paquets de cartes hors écran ne sont ni dessinés ni testés au survol : le « hit test » du navigateur (qui cherche l'élément sous la souris)
    parcourait les ~1200 cartes à chaque mouvement de souris, jusqu'à 80 % du temps. La hauteur estimée est affinée en JS (cvEstimate). */
-#tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
+body.duo-active #tiers .cards, .duo-remote-body .cards { content-visibility:auto; contain-intrinsic-height:auto 400px; }
 html.cv-off #tiers .cards, html.cv-off .duo-remote-body .cards, html.cv-off .card { content-visibility:visible !important; }
 body.compact-active .card { contain-intrinsic-size:140px 70px; }
 /* Écran ~24" : boutons du menu un peu plus compacts pour laisser la place à la recherche élargie */
@@ -3496,7 +3491,6 @@ function applyIncomingDuoEdit(p) {
     if (nc) { s.cover = nc; if (card) card.style.backgroundImage = `url(${nc})`; }
     if (p.hasPreview === true) { s.previewUrl = safeUrl(p.previewUrl) || null; s.hasPreview = !!s.previewUrl; }
     if (card) {
-      ensureFull(card);
       const strong = card.querySelector('.card-overlay strong');
       const span = card.querySelector('.card-overlay span');
       if (strong) strong.textContent = na;
@@ -3829,7 +3823,6 @@ function renderRemoteBoard() {
     duoRemoteData.pool.forEach(s => poolCards.appendChild(createRemoteCard(s)));
     body.appendChild(poolCards);
   }
-  try { winRefresh(); } catch (e) {}
 }
 
 // ==========================================
@@ -4078,7 +4071,7 @@ function stopPreview(fromRemote) {
   audio.pause();
   audio.src = '';
   if (currentPlayingId) {
-    const btn = ensureFull(document.getElementById(`card-${currentPlayingId}`)) && document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
+    const btn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
     if (btn) { btn.innerHTML = ICON.play; btn.classList.remove('playing'); }
     currentPlayingId = null;
   }
@@ -4119,7 +4112,7 @@ async function togglePreview(songId, event) {
   }
   
   if (currentPlayingId) {
-    const prevBtn = ensureFull(document.getElementById(`card-${currentPlayingId}`)) && document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
+    const prevBtn = document.querySelector(`#card-${currentPlayingId} .card-play-btn`);
     if (prevBtn) { prevBtn.innerHTML = ICON.play; prevBtn.classList.remove('playing'); }
   }
   audio.pause();
@@ -4796,20 +4789,11 @@ function relImport(raw) {
 // ---- Partage en multi : la liste importée par l'un arrive chez l'autre ----
 function relBroadcast(kind) {
   if (!duoChannel || duoState !== 'active' || !currentUser || !rel.items.length) return;
-  try {
-    const views = {};
-    rel.items.forEach(x => { const v = x.mv && rel.views[x.mv]; if (v && v.n >= 0) views[x.mv] = v.n; });   // l'ami ne redemande pas les vues à YouTube
-    const rows = rel.items.map(x => [x.path, x.day, x.artist, x.title, x.titleTrack, x.type, x.languages, x.mv]);
-    duoChannel.send({ type: 'broadcast', event: 'duo-releases', payload: { from: currentUser.id, kind, month: rel.month, n: rel.items.length, data: { source: 'kpopping', month: rel.month, exportedAt: rel.exportedAt, rows, views } } });
-  } catch (e) {}
+  try { duoChannel.send({ type: 'broadcast', event: 'duo-releases', payload: { from: currentUser.id, kind, data: { source: 'kpopping', month: rel.month, exportedAt: rel.exportedAt, items: rel.items } } }); } catch (e) {}
 }
 function relReceive(payload) {
   try {
-    // contrôle bon marché : même mois et pas plus de sorties que chez moi -> rien à apprendre, on n'analyse rien
-    if (rel.items.length && payload.month && payload.month === rel.month && Number(payload.n) <= rel.items.length) return;
-    const d = payload.data || {};
-    if (Array.isArray(d.rows)) d.items = d.rows.slice(0, 601).map(a => Array.isArray(a) ? ({ path: a[0], day: a[1], artist: a[2], title: a[3], titleTrack: a[4], type: a[5], languages: a[6], mv: a[7] }) : null);
-    const r = relSanitize(JSON.stringify(d));
+    const r = relSanitize(JSON.stringify(payload.data));
     const mine = rel.items.length > 0, sameMonth = mine && r.month && r.month === rel.month;
     if (payload.kind === 'sync' && mine && !sameMonth) return;              // synchro à la connexion : je n'écrase pas ma propre liste
     if (sameMonth) {                                                        // même mois : on ajoute seulement les sorties qui me manquent
@@ -4817,10 +4801,6 @@ function relReceive(payload) {
       if (!add.length) return;
       rel.items = rel.items.concat(add).sort((a, b) => (a.day || '').localeCompare(b.day || ''));
     } else { rel.items = r.items; rel.month = r.month; rel.exportedAt = r.exportedAt; rel.removed = []; }
-    if (d.views && typeof d.views === 'object') {
-      const t = Date.now();
-      r.items.forEach(x => { const n = x.mv && Number(d.views[x.mv]); if (x.mv && !rel.views[x.mv] && Number.isFinite(n) && n >= 0) rel.views[x.mv] = { n: Math.floor(n), t }; });
-    }
     relSave(); try { localStorage.removeItem('ktier_rel_show'); } catch (e) {}
     relLayout(); relRender();
     showToast(`${duoPartnerName || 'Ton ami'} a partagé les sorties de ${relMonthLabel(rel.month)}.`, '🎵');
@@ -5193,7 +5173,7 @@ const relInPanel = t => { const a = document.getElementById('relSidebar'), b = d
 document.addEventListener('mouseover', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && th !== relHover.thumb) relHoverIn(th); });
 document.addEventListener('mouseout', e => { if (!relInPanel(e.target)) return; const th = e.target.closest && e.target.closest('.rel-thumb'); if (th && !(e.relatedTarget && th.contains(e.relatedTarget))) relStopPreview(); });
 document.addEventListener('DOMContentLoaded', () => { try { relLayout(); relRender(); const sb = document.getElementById('sommaireSidebar'); if (sb && window.ResizeObserver) { const ro = new ResizeObserver(() => relLayoutSoon()); ro.observe(sb); ro.observe(document.documentElement); ro.observe(document.body); }
-    let lastML = -1; setInterval(() => { if (document.body.classList.contains('is-dragging')) return; const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
+    let lastML = -1; setInterval(() => { const m = document.querySelector('.main'); const l = m ? Math.round(m.getBoundingClientRect().left) : 0; if (l !== lastML) { lastML = l; relLayoutSoon(true); } }, 1000); } catch (e) {} });
 
 function toggleSommaire() {
   sommaireOn = !sommaireOn;
@@ -5291,7 +5271,6 @@ async function syncCovers() {
       const cardEl = document.getElementById(`card-${song.id}`);
       if(cardEl) {
         cardEl.style.backgroundImage = `url(${safeUrl(song.cover)})`;
-        ensureFull(cardEl);
         const playBtn = cardEl.querySelector('.card-play-btn');
         if(playBtn) {
           if (song.hasPreview === false && !playBtn.classList.contains('playing')) {
@@ -5328,7 +5307,7 @@ function filterCards() {
   if (!term && !filterWasActive) { const hid = document.querySelector('.card[style*="display: none"]'); if (!hid) return; }   // pas de recherche et rien de masqué : inutile de parcourir les ~1200 cartes
   filterWasActive = !!term;
   document.querySelectorAll(".card").forEach(card => {
-    const want = (!term || cardText(card).includes(term)) ? "" : "none";
+    const want = (!term || card.textContent.toLowerCase().includes(term)) ? "" : "none";
     if (card.style.display !== want) card.style.display = want;
   });
 }
@@ -5342,7 +5321,6 @@ function toggleFavorite(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-favorite", s.favorite);
-      ensureFull(card);
       const favBtn = card.querySelector('.btn-fav-pos');
       if(favBtn) { favBtn.classList.toggle("active-fav", s.favorite); favBtn.innerHTML = s.favorite ? ICON.heartFill : ICON.heart; }
     }
@@ -5356,7 +5334,6 @@ function toggleUncertain(id) {
     const card = document.getElementById(`card-${id}`);
     if(card) {
       card.classList.toggle("is-uncertain", s.uncertain);
-      ensureFull(card);
       const btn = card.querySelector('.btn-uncertain-pos');
       if(btn) btn.classList.toggle("active-uncertain", s.uncertain);
     }
@@ -6340,7 +6317,6 @@ async function exportPng() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.body.classList.add('no-animations');
   document.documentElement.classList.add('cv-off');   // l'export doit voir toutes les cartes, même hors écran
-  winAll();                                            // et des cartes complètes
   await new Promise(r => setTimeout(r, 300));
 
   if (!window.html2canvas) {
@@ -6373,7 +6349,6 @@ async function exportPng() {
 
   document.body.classList.remove('no-animations');
   document.documentElement.classList.remove('cv-off');
-  try { winRefresh(); } catch (e) {}
 }
 
 function moveTierUp(id) {
@@ -6384,62 +6359,6 @@ function moveTierUp(id) {
 function moveTierDown(id) {
   const index = data.tiers.findIndex(t => t.id === id);
   if (index < data.tiers.length - 1) { [data.tiers[index+1], data.tiers[index]] = [data.tiers[index], data.tiers[index+1]]; save(); render(); }
-}
-
-
-// ---- Cartes allégées (grosses listes) : au-delà de ~300 chansons, une carte loin de l'écran garde son cadre, sa place et son image
-// mais range ses icônes/boutons dans un fragment hors page ; ils reviennent AVANT qu'elle n'entre à l'écran (marge de ~1400 px).
-// Le navigateur a ainsi ~30x moins d'éléments à tester au survol, à styler et à dessiner. Glisser-déposer, sélection et export ne changent pas.
-const LITE_MIN = 300;
-let winObs = [], winOn = false, winQueue = [], winBusy = false;
-function ensureFull(card) {
-  if (card && card._kids) { card.appendChild(card._kids); card._kids = null; card.classList.remove('lite'); }
-  return card;
-}
-function cardLite(card) {
-  if (!card || card._kids || !card.firstChild) return;
-  card._q = card.textContent.toLowerCase();             // la recherche continue de fonctionner sur les cartes allégées
-  const f = document.createDocumentFragment();
-  while (card.firstChild) f.appendChild(card.firstChild);
-  card._kids = f; card.classList.add('lite');
-}
-function cardText(card) { return card._kids ? card._q : card.textContent.toLowerCase(); }
-function winWorker() {
-  if (winBusy) return; winBusy = true;
-  const step = () => {
-    if (document.body.classList.contains('is-dragging') || document.body.classList.contains('touch-dragging')) { setTimeout(step, 300); return; }
-    let n = 0;
-    while (winQueue.length && n < 60) { const c = winQueue.pop(); if (c._far && c.isConnected) { cardLite(c); n++; } }
-    if (winQueue.length) requestAnimationFrame(step); else winBusy = false;
-  };
-  requestAnimationFrame(step);
-}
-function winCb(entries) {
-  let any = false;
-  for (const e of entries) {
-    const c = e.target;
-    if (e.isIntersecting) { c._far = false; ensureFull(c); }
-    else { c._far = true; winQueue.push(c); any = true; }
-  }
-  if (any) winWorker();
-}
-function winAll() {                                       // export PNG, etc. : tout redevient complet
-  winObs.forEach(o => o.disconnect()); winObs = []; winOn = false; winQueue = [];
-  document.querySelectorAll('.card').forEach(c => { c._far = false; ensureFull(c); });
-}
-function winRefresh() {
-  let off = false; try { off = localStorage.getItem('ktier_lite') === 'off'; } catch (e) {}   // interrupteur : localStorage.ktier_lite='off' puis F5
-  const on = !off && perfCount() >= LITE_MIN && 'IntersectionObserver' in window;
-  winObs.forEach(o => o.disconnect()); winObs = []; winQueue = [];
-  if (!on) { if (winOn) document.querySelectorAll('.card').forEach(c => { c._far = false; ensureFull(c); }); winOn = false; return; }
-  winOn = true;
-  const mk = (root, margin) => { const o = new IntersectionObserver(winCb, { root, rootMargin: margin }); winObs.push(o); return o; };
-  const oMain = mk(null, '1400px 0px 1400px 0px');
-  const poolEl = document.getElementById('pool'), oPool = poolEl ? mk(poolEl, '0px 1000px 0px 1000px') : oMain;
-  const remEl = document.getElementById('duoRemoteBody'), oRem = remEl ? mk(remEl, '800px 0px 800px 0px') : oMain;
-  document.querySelectorAll('.card').forEach(c => {
-    if (c.closest('#duoRemoteBody')) oRem.observe(c); else if (poolEl && poolEl.contains(c)) oPool.observe(c); else oMain.observe(c);
-  });
 }
 
 // ---- Mode fluide : cartes allégées (sans liseré en masque, lueurs ni ombres floues) pour les très grosses tier lists ----
@@ -6567,38 +6486,11 @@ function render(){
 
   if (typeof duoState !== 'undefined' && duoState === 'active') renderDuoStats();
   try { perfRefresh(); } catch (e) {}
-  try { winRefresh(); } catch (e) {}
 }
 
 function adjustColor(color, amount) {
   return '#' + color.replace(/^#/, '').replace(/../g, c => ('0'+Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)).substr(-2));
 }
-
-
-// ---- Carte qu'on déplace : la copie qui suit la souris est un élément de la page (comme sur téléphone), pas l'image fabriquée par le
-// navigateur, qui restait transparente sur certains Chrome. L'image native est remplacée par un pixel transparent.
-const DD_BLANK = (() => { const i = new Image(); i.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; return i; })();
-let ddGhost = null, ddOffX = 0, ddOffY = 0;
-function dragGhostStart(card, e) {
-  dragGhostEnd();
-  const r = card.getBoundingClientRect(), g = card.cloneNode(true);
-  g.removeAttribute('id'); g.removeAttribute('draggable'); g.classList.remove('selected', 'dragging', 'lite');
-  g.querySelectorAll('.card-tools, .card-play-btn').forEach(n => n.remove());
-  g.className += ' dd-ghost';
-  g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
-  ddOffX = Math.max(0, Math.min(r.width, e.clientX - r.left)); ddOffY = Math.max(0, Math.min(r.height, e.clientY - r.top));
-  g.style.transform = `translate(${Math.round(r.left)}px, ${Math.round(r.top)}px) scale(1.04)`;
-  document.body.appendChild(g); ddGhost = g;
-  if (e.dataTransfer) { try { e.dataTransfer.setDragImage(DD_BLANK, 0, 0); e.dataTransfer.effectAllowed = 'move'; } catch (err) {} }
-}
-function dragGhostMove(e) {
-  if (!ddGhost || (!e.clientX && !e.clientY)) return;
-  ddGhost.style.transform = `translate(${Math.round(e.clientX - ddOffX)}px, ${Math.round(e.clientY - ddOffY)}px) scale(1.04)`;
-}
-function dragGhostEnd() { if (ddGhost) { ddGhost.remove(); ddGhost = null; } }
-document.addEventListener('dragover', dragGhostMove, true);
-document.addEventListener('dragend', dragGhostEnd, true);
-document.addEventListener('drop', dragGhostEnd, true);
 
 function createCard(song){
   const card = document.createElement("div");
@@ -6621,7 +6513,6 @@ function createCard(song){
   };
 
   card.addEventListener("dragstart", (e) => {
-    try { ensureFull(card); dragGhostStart(card, e); } catch (err) {}
     if (!selectedIds.has(song.id)) {
       selectedIds.clear();
       document.querySelectorAll('.card.selected').forEach(c => c.classList.remove('selected'));
@@ -6982,7 +6873,6 @@ async function editSong(id){
   if (card) {
     if (refreshed || !wasFound) card.replaceWith(createCard(s));
     else {
-      ensureFull(card);
       const strong = card.querySelector('.card-overlay strong');
       const span = card.querySelector('.card-overlay span');
       if (strong) strong.textContent = s.artist;
