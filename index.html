@@ -6573,6 +6573,7 @@ function adjustColor(color, amount) {
   return '#' + color.replace(/^#/, '').replace(/../g, c => ('0'+Math.min(255, Math.max(0, parseInt(c, 16) + amount)).toString(16)).substr(-2));
 }
 
+
 function createCard(song){
   const card = document.createElement("div");
   card.className = "card";
